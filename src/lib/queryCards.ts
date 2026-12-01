@@ -88,34 +88,36 @@ function getPagination(
 function getOrderBy(
   random: boolean,
   sort = "popularity",
-  direction: "asc" | "desc" = "asc"
-): Prisma.CardOrderByWithRelationInput | undefined {
+  direction: "asc" | "desc" = "desc"
+):
+  | Prisma.CardOrderByWithRelationInput
+  | Prisma.CardOrderByWithRelationInput[]
+  | undefined {
   if (random) {
     return undefined;
   }
 
   switch (sort) {
     case "attack":
-      return { attack: direction };
+      return [{ attack: direction }, { name: "asc" }];
     case "defense":
-      return { defense: direction };
+      return [{ defense: direction }, { name: "asc" }];
     case "level":
-      return { level: direction };
+      return [{ level: direction }, { name: "asc" }];
     case "rarity":
-      return { rarity: direction };
+      return [{ rarity: direction }, { name: "asc" }];
     case "newest":
-      return { createdAt: "desc" };
+      return [{ createdAt: "desc" }, { name: "asc" }];
     case "name":
       return { name: direction };
     default:
-      /*
-       * "Popularity" aún no existe como métrica en
-       * la base de datos. Hasta que haya datos de uso
-       * de mazos, se ordena alfabéticamente.
-       */
-      return { name: direction };
+      return [
+        { deckCards: { _count: direction } },
+        { name: "asc" },
+      ];
   }
 }
+
 
 const MONSTER_SUBTYPE_TYPES: Record<
   string,
@@ -500,7 +502,7 @@ function shuffleCards<T>(
  */
 async function queryCardArtworks(
   where: Prisma.CardWhereInput,
-  orderBy: Prisma.CardOrderByWithRelationInput | undefined,
+  orderBy: Prisma.CardOrderByWithRelationInput | Prisma.CardOrderByWithRelationInput[] | undefined,
   searchTerm: string,
   currentPage: number,
   pageSize: number
