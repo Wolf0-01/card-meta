@@ -1,9 +1,11 @@
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 
-import { mapPrismaCard } from "@/lib/mappers/cardMapper";
+import { mapPrismaCardPreview } from "@/lib/mappers/cardMapper";
 
-import type { Card } from "@/types/card";
+import type {
+  CardSearchResultData,
+} from "@/types/CardPreviewData";
 
 export interface QueryOptions {
   search?: string;
@@ -47,6 +49,13 @@ export interface QueryOptions {
   archetype?: string;
 
   random?: boolean;
+
+  /**
+   * Expande cada arte alternativo como un resultado propio.
+   * Se usa en el buscador global para que el total y la
+   * paginación incluyan todas las ilustraciones.
+   */
+  includeAltArts?: boolean;
 
   sort?: string;
   direction?: "asc" | "desc";
@@ -186,10 +195,28 @@ function buildWhere(
   }
 
   if (search) {
-    where.name = {
-      contains: search,
-      mode: "insensitive",
-    };
+    /*
+     * Duel Links Meta busca el término tanto en el nombre
+     * como en el texto de la carta. Replicarlo es clave
+     * para que "dark magician" devuelva todo el arquetipo
+     * y no solo las cartas que llevan el nombre exacto.
+     */
+    addAnd({
+      OR: [
+        {
+          name: {
+            contains: search,
+            mode: "insensitive",
+          },
+        },
+        {
+          description: {
+            contains: search,
+            mode: "insensitive",
+          },
+        },
+      ],
+    });
   }
 
   if (slug) {
@@ -384,6 +411,19 @@ const cardSelect =
     image: true,
     description: true,
 
+    altArts: {
+      select: {
+        id: true,
+        image: true,
+        isDefault: true,
+      },
+
+      orderBy: [
+        { isDefault: "desc" },
+        { createdAt: "asc" },
+      ],
+    },
+
     createdAt: true,
     updatedAt: true,
   });
@@ -447,6 +487,153 @@ function shuffleCards<T>(
   return shuffled.slice(0, limit);
 }
 
+/**
+ * Versión del buscador que trata cada ilustración como un
+ * resultado independiente:
+ *
+ * - Arte base de la carta.
+ * - Cada fila de `CardAltArt` con `isDefault = false`.
+ *
+ * El total y las páginas se calculan sobre esas filas, de
+ * modo que el contador coincide con el número de imágenes
+ * que el usuario puede explorar.
+ */
+async function queryCardArtworks(
+  where: Prisma.CardWhereInput,
+  orderBy: Prisma.CardOrderByWithRelationInput | undefined,
+  searchTerm: string,
+  currentPage: number,
+  pageSize: number
+) {
+  const matching = await prisma.card.findMany({
+    where,
+    orderBy,
+    select: {
+      id: true,
+      name: true,
+      image: true,
+      altArts: {
+        where: {
+          isDefault: false,
+        },
+        orderBy: {
+          createdAt: "asc",
+        },
+        select: {
+          id: true,
+          image: true,
+        },
+      },
+    },
+  });
+
+  const ranked = matching
+    .map((card) => ({
+      card,
+      rank: getSearchRank(
+        card.name,
+        searchTerm
+      ),
+    }))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ card }) => card);
+
+  const artworks = ranked.flatMap((card) => {
+    const base = {
+      cardId: card.id,
+      artId: null as string | null,
+      image: card.image,
+    };
+
+    const alternates = card.altArts
+      .filter(
+        (art) =>
+          art.image &&
+          art.image !== card.image
+      )
+      .map((art) => ({
+        cardId: card.id,
+        artId: art.id,
+        image: art.image,
+      }));
+
+    return [base, ...alternates];
+  });
+
+  const total = artworks.length;
+
+  const pages = Math.max(
+    Math.ceil(total / pageSize),
+    1
+  );
+
+  const page = Math.min(
+    currentPage,
+    pages
+  );
+
+  const start = (page - 1) * pageSize;
+
+  const pageRows = artworks.slice(
+    start,
+    start + pageSize
+  );
+
+  const cardIds = [
+    ...new Set(
+      pageRows.map((row) => row.cardId)
+    ),
+  ];
+
+  const cards =
+    cardIds.length > 0
+      ? await prisma.card.findMany({
+          where: {
+            id: {
+              in: cardIds,
+            },
+          },
+
+          select: cardSelect,
+        })
+      : [];
+
+  const cardsById = new Map(
+    cards.map((card) => [card.id, card])
+  );
+
+  const results: CardSearchResultData[] =
+    pageRows.flatMap((row) => {
+      const card = cardsById.get(row.cardId);
+
+      if (!card) {
+        return [];
+      }
+
+      return [
+        {
+          ...mapPrismaCardPreview(card),
+
+          image: row.image,
+
+          altArtId: row.artId,
+        },
+      ];
+    });
+
+  return {
+    cards: results,
+
+    total,
+
+    page,
+
+    pageSize,
+
+    pages,
+  };
+}
+
 export async function queryCards(
   options: QueryOptions
 ) {
@@ -472,11 +659,29 @@ export async function queryCards(
     direction
   );
 
+  const searchTerm = options.search?.trim() ?? "";
+
+  /*
+   * Buscador global: cada arte alternativo es un resultado
+   * más. Se pagina sobre la lista expandida de imágenes.
+   */
+  if (
+    !random &&
+    options.includeAltArts === true &&
+    searchTerm.length > 0
+  ) {
+    return queryCardArtworks(
+      where,
+      orderBy,
+      searchTerm,
+      currentPage,
+      pageSize
+    );
+  }
+
   const total = await prisma.card.count({
     where,
   });
-
-  const searchTerm = options.search?.trim() ?? "";
 
   /*
    * Las coincidencias exactas y las que empiezan por el
@@ -490,32 +695,60 @@ export async function queryCards(
     total > 0 &&
     total <= SEARCH_PRIORITY_MAX
   ) {
+    /*
+     * Primero se calcula el orden en memoria usando solo
+     * id + nombre. Después se cargan únicamente las cartas
+     * de la página visible (con sus artes alternativos),
+     * evitando traer cientos de variantes de imagen.
+     */
     const matching =
       await prisma.card.findMany({
         where,
         take: SEARCH_PRIORITY_MAX,
         orderBy,
-        select: cardSelect,
+        select: {
+          id: true,
+          name: true,
+        },
       });
 
-    const ordered = matching
+    const pageIds = matching
       .map((card) => ({
-        card,
+        id: card.id,
         rank: getSearchRank(
           card.name,
           searchTerm
         ),
       }))
       .sort((a, b) => a.rank - b.rank)
-      .map(({ card }) => card);
+      .slice(skip, skip + pageSize)
+      .map(({ id }) => id);
 
-    const pageCards = ordered.slice(
-      skip,
-      skip + pageSize
+    const rows =
+      pageIds.length > 0
+        ? await prisma.card.findMany({
+            where: {
+              id: {
+                in: pageIds,
+              },
+            },
+
+            select: cardSelect,
+          })
+        : [];
+
+    const rowsById = new Map(
+      rows.map((row) => [row.id, row])
     );
 
+    const pageCards = pageIds.flatMap((id) => {
+      const row = rowsById.get(id);
+
+      return row ? [row] : [];
+    });
+
     return {
-      cards: pageCards.map(mapPrismaCard),
+      cards: pageCards.map(mapPrismaCardPreview),
 
       total,
 
@@ -535,8 +768,8 @@ export async function queryCards(
     select: cardSelect,
   });
 
-  let finalCards: Card[] =
-    cards.map(mapPrismaCard);
+  let finalCards =
+    cards.map(mapPrismaCardPreview);
 
   if (random) {
     finalCards = shuffleCards(

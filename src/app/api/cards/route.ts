@@ -14,6 +14,10 @@ export async function GET(
       searchParams.get("random") ===
       "true";
 
+    const includeAltArts =
+      searchParams.get("includeAltArts") ===
+      "true";
+
     const limit = Math.min(
       Math.max(
         Number(
@@ -140,6 +144,7 @@ export async function GET(
         maxAttack,
         minDefense,
         maxDefense,
+        includeAltArts,
         sort,
         direction,
         page,

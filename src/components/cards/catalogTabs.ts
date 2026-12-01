@@ -6,7 +6,12 @@ export const CATALOG_TABS = [
 ] as const;
 
 export type CatalogTab =
-  (typeof CATALOG_TABS)[number]["value"];
+  | (typeof CATALOG_TABS)[number]["value"]
+  /*
+   * "sets" solo existe en el buscador global (Ctrl+K).
+   * El catálogo de `/cards` mantiene sus cuatro pestañas.
+   */
+  | "sets";
 
 export function isCatalogTab(
   value: string | undefined

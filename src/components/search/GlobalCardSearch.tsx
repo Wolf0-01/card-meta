@@ -19,8 +19,6 @@ import {
   Search,
 } from "lucide-react";
 
-import CatalogGrid from "@/components/cards/CatalogGrid";
-
 import CatalogHeader from "@/components/cards/CatalogHeader";
 
 import type {
@@ -32,16 +30,29 @@ import SkillsGrid from "@/components/cards/skills/SkillsGrid";
 import type { DuelFormat } from "@/lib/duelFormat";
 
 import type {
-  CardPreviewData,
+  CardSearchResultData,
 } from "@/types/CardPreviewData";
+
+import type {
+  GlobalArticleResult,
+  GlobalSetResult,
+} from "@/types/globalSearch";
 
 import type {
   Skill,
 } from "@/types/skill";
 
+import GlobalArticleList from "./GlobalArticleList";
+
+import GlobalCardGrid from "./GlobalCardGrid";
+
 import GlobalCatalogControls from "./GlobalCatalogControls";
 
 import GlobalPagination from "./GlobalPagination";
+
+import GlobalQuickSearchControls from "./GlobalQuickSearchControls";
+
+import GlobalSetList from "./GlobalSetList";
 
 import GlobalSkillsControls from "./GlobalSkillsControls";
 
@@ -55,16 +66,22 @@ const GLOBAL_TABS: ReadonlyArray<{
 }> = [
   { value: "cards", label: "Cards" },
   { value: "skills", label: "Skills" },
+  { value: "articles", label: "Articles" },
+  { value: "sets", label: "Sets / Boxes" },
 ];
 
 const CARDS_PAGE_SIZE = 25;
 
 const SKILLS_PAGE_SIZE = 18;
 
+const ARTICLES_PAGE_SIZE = 10;
+
+const SETS_PAGE_SIZE = 10;
+
 const SEARCH_DEBOUNCE_MS = 300;
 
 interface CardsResponse {
-  cards?: CardPreviewData[];
+  cards?: CardSearchResultData[];
 
   total?: number;
 
@@ -85,6 +102,30 @@ interface SkillsResponse {
   pages?: number;
 
   characters?: string[];
+
+  error?: string;
+}
+
+interface ArticlesResponse {
+  articles?: GlobalArticleResult[];
+
+  total?: number;
+
+  page?: number;
+
+  pages?: number;
+
+  error?: string;
+}
+
+interface SetsResponse {
+  sets?: GlobalSetResult[];
+
+  total?: number;
+
+  page?: number;
+
+  pages?: number;
 
   error?: string;
 }
@@ -156,6 +197,28 @@ function SkillsSkeleton() {
   );
 }
 
+function ListSkeleton() {
+  return (
+    <div aria-hidden className="space-y-2">
+      {Array.from({ length: 6 }).map(
+        (_, index) => (
+          <div
+            key={index}
+            className="
+              h-[78px]
+              animate-pulse
+              rounded-lg
+              border
+              border-slate-700/60
+              bg-slate-800/40
+            "
+          />
+        )
+      )}
+    </div>
+  );
+}
+
 export default function GlobalCardSearch() {
   const pathname = usePathname();
 
@@ -204,7 +267,7 @@ export default function GlobalCardSearch() {
     useState(1);
 
   const [cards, setCards] =
-    useState<CardPreviewData[]>([]);
+    useState<CardSearchResultData[]>([]);
 
   const [cardTotal, setCardTotal] =
     useState(0);
@@ -256,6 +319,64 @@ export default function GlobalCardSearch() {
   const [skillReloadToken, setSkillReloadToken] =
     useState(0);
 
+  /* --------------------------- Artículos --------------------------- */
+
+  const [articleSearchInput, setArticleSearchInput] =
+    useState("");
+
+  const [articleSearch, setArticleSearch] =
+    useState("");
+
+  const [articlePage, setArticlePage] =
+    useState(1);
+
+  const [articles, setArticles] =
+    useState<GlobalArticleResult[]>([]);
+
+  const [articleTotal, setArticleTotal] =
+    useState(0);
+
+  const [articlePages, setArticlePages] =
+    useState(1);
+
+  const [articlesLoading, setArticlesLoading] =
+    useState(false);
+
+  const [articlesError, setArticlesError] =
+    useState<string | null>(null);
+
+  const [articleReloadToken, setArticleReloadToken] =
+    useState(0);
+
+  /* ------------------------- Sets / Torneos ------------------------- */
+
+  const [setSearchInput, setSetSearchInput] =
+    useState("");
+
+  const [setSearch, setSetSearch] =
+    useState("");
+
+  const [setPage, setSetPage] =
+    useState(1);
+
+  const [sets, setSets] =
+    useState<GlobalSetResult[]>([]);
+
+  const [setTotal, setSetTotal] =
+    useState(0);
+
+  const [setPages, setSetPages] =
+    useState(1);
+
+  const [setsLoading, setSetsLoading] =
+    useState(false);
+
+  const [setsError, setSetsError] =
+    useState<string | null>(null);
+
+  const [setReloadToken, setSetReloadToken] =
+    useState(0);
+
   const close = useCallback(() => {
     setOpen(false);
   }, []);
@@ -291,6 +412,35 @@ export default function GlobalCardSearch() {
 
     return () => window.clearTimeout(timer);
   }, [skillSearchInput]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next =
+        articleSearchInput.trim();
+
+      setArticleSearch((current) =>
+        current === next ? current : next
+      );
+
+      setArticlePage(1);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [articleSearchInput]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const next = setSearchInput.trim();
+
+      setSetSearch((current) =>
+        current === next ? current : next
+      );
+
+      setSetPage(1);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [setSearchInput]);
 
   /*
    * Cierre al cambiar de ruta: si el usuario navega
@@ -488,6 +638,8 @@ export default function GlobalCardSearch() {
     params.set("sort", cardSort);
 
     params.set("direction", cardDirection);
+
+    params.set("includeAltArts", "true");
 
     params.set("page", String(cardPage));
 
@@ -702,6 +854,217 @@ export default function GlobalCardSearch() {
     skillReloadToken,
   ]);
 
+  /* --------------------- Carga de artículos ---------------------- */
+
+  useEffect(() => {
+    if (!open || tab !== "articles") {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const params = new URLSearchParams();
+
+    if (articleSearch) {
+      params.set("search", articleSearch);
+    }
+
+    params.set(
+      "page",
+      String(articlePage)
+    );
+
+    params.set(
+      "limit",
+      String(ARTICLES_PAGE_SIZE)
+    );
+
+    async function loadArticles() {
+      setArticlesLoading(true);
+
+      setArticlesError(null);
+
+      try {
+        const response = await fetch(
+          `/api/search/articles?${params.toString()}`,
+          {
+            signal: controller.signal,
+
+            cache: "no-store",
+          }
+        );
+
+        const data = (await response
+          .json()
+          .catch(() => null)) as
+          | ArticlesResponse
+          | null;
+
+        if (!response.ok) {
+          throw new Error(
+            data?.error ??
+              "Could not load the articles."
+          );
+        }
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setArticles(
+          data?.articles ?? []
+        );
+
+        setArticleTotal(data?.total ?? 0);
+
+        setArticlePages(
+          Math.max(data?.pages ?? 1, 1)
+        );
+
+        if (typeof data?.page === "number") {
+          setArticlePage((current) =>
+            current === data.page
+              ? current
+              : (data.page as number)
+          );
+        }
+      } catch (error: unknown) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setArticles([]);
+
+        setArticleTotal(0);
+
+        setArticlePages(1);
+
+        setArticlesError(
+          error instanceof Error
+            ? error.message
+            : "Could not load the articles."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setArticlesLoading(false);
+        }
+      }
+    }
+
+    void loadArticles();
+
+    return () => controller.abort();
+  }, [
+    open,
+    tab,
+    articleSearch,
+    articlePage,
+    articleReloadToken,
+  ]);
+
+  /* ------------------- Carga de sets y torneos ------------------- */
+
+  useEffect(() => {
+    if (!open || tab !== "sets") {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const params = new URLSearchParams();
+
+    if (setSearch) {
+      params.set("search", setSearch);
+    }
+
+    params.set("page", String(setPage));
+
+    params.set(
+      "limit",
+      String(SETS_PAGE_SIZE)
+    );
+
+    async function loadSets() {
+      setSetsLoading(true);
+
+      setSetsError(null);
+
+      try {
+        const response = await fetch(
+          `/api/search/sets?${params.toString()}`,
+          {
+            signal: controller.signal,
+
+            cache: "no-store",
+          }
+        );
+
+        const data = (await response
+          .json()
+          .catch(() => null)) as
+          | SetsResponse
+          | null;
+
+        if (!response.ok) {
+          throw new Error(
+            data?.error ??
+              "Could not load the sets."
+          );
+        }
+
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setSets(data?.sets ?? []);
+
+        setSetTotal(data?.total ?? 0);
+
+        setSetPages(
+          Math.max(data?.pages ?? 1, 1)
+        );
+
+        if (typeof data?.page === "number") {
+          setSetPage((current) =>
+            current === data.page
+              ? current
+              : (data.page as number)
+          );
+        }
+      } catch (error: unknown) {
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setSets([]);
+
+        setSetTotal(0);
+
+        setSetPages(1);
+
+        setSetsError(
+          error instanceof Error
+            ? error.message
+            : "Could not load the sets."
+        );
+      } finally {
+        if (!controller.signal.aborted) {
+          setSetsLoading(false);
+        }
+      }
+    }
+
+    void loadSets();
+
+    return () => controller.abort();
+  }, [
+    open,
+    tab,
+    setSearch,
+    setPage,
+    setReloadToken,
+  ]);
+
   function scrollResultsToTop() {
     resultsRef.current?.scrollTo({
       top: 0,
@@ -798,22 +1161,44 @@ export default function GlobalCardSearch() {
     setSkillPage(1);
   }
 
+  function resetArticles() {
+    setArticleSearchInput("");
+
+    setArticleSearch("");
+
+    setArticlePage(1);
+  }
+
+  function resetSets() {
+    setSetSearchInput("");
+
+    setSetSearch("");
+
+    setSetPage(1);
+  }
+
   const cardLoading =
     cardsLoading && cards.length === 0;
 
   const skillLoading =
     skillsLoading && skills.length === 0;
 
+  const articleLoading =
+    articlesLoading && articles.length === 0;
+
+  const setLoading =
+    setsLoading && sets.length === 0;
+
   return (
     <>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Open card and skill search"
+        aria-label="Open global search"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-keyshortcuts="Control+K"
-        title="Search cards and skills (Ctrl+K)"
+        title="Search cards, skills, articles and sets (Ctrl+K)"
         className="
           group
           inline-flex
@@ -870,7 +1255,7 @@ export default function GlobalCardSearch() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Global card and skill search"
+            aria-label="Global search"
             data-global-search-modal="true"
             onClick={(event) => {
               if (
@@ -1076,9 +1461,8 @@ export default function GlobalCardSearch() {
                         </button>
                       </div>
                     ) : (
-                      <CatalogGrid
+                      <GlobalCardGrid
                         cards={cards}
-                        prefetch={false}
                         onNavigate={close}
                       />
                     )}
@@ -1267,6 +1651,330 @@ export default function GlobalCardSearch() {
                       itemLabel="skills"
                       onPageChange={(page) => {
                         setSkillPage(page);
+
+                        scrollResultsToTop();
+                      }}
+                    />
+                  </footer>
+                </>
+              ) : tab === "articles" ? (
+                <>
+                  <GlobalQuickSearchControls
+                    value={articleSearchInput}
+                    placeholder="Search guides and news..."
+                    ariaLabel="Search guides and news"
+                    onSearchChange={
+                      setArticleSearchInput
+                    }
+                    onReset={resetArticles}
+                    autoFocus
+                  />
+
+                  {articlesLoading && (
+                    <div
+                      aria-hidden
+                      className="
+                        h-0.5
+                        w-full
+                        shrink-0
+                        animate-pulse
+                        bg-blue-500/80
+                      "
+                    />
+                  )}
+
+                  <div
+                    ref={resultsRef}
+                    aria-busy={articlesLoading}
+                    className="
+                      min-h-0
+                      flex-1
+                      overflow-y-auto
+                      overscroll-contain
+                      px-2.5
+                      py-2
+                      sm:px-3
+                    "
+                  >
+                    {articlesError ? (
+                      <div
+                        role="alert"
+                        className="
+                          flex
+                          min-h-[200px]
+                          flex-col
+                          items-center
+                          justify-center
+                          gap-2
+                          rounded-lg
+                          border
+                          border-red-500/40
+                          bg-red-500/10
+                          px-6
+                          text-center
+                          text-[11px]
+                          text-red-200
+                        "
+                      >
+                        <p>{articlesError}</p>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setArticleReloadToken(
+                              (current) =>
+                                current + 1
+                            )
+                          }
+                          className="
+                            mt-1
+                            text-[10px]
+                            font-bold
+                            uppercase
+                            tracking-[0.14em]
+                            text-red-200
+                            underline-offset-2
+                            transition-colors
+                            hover:text-white
+                            hover:underline
+                          "
+                        >
+                          Retry
+                        </button>
+                      </div>
+                    ) : articleLoading ? (
+                      <ListSkeleton />
+                    ) : articles.length === 0 ? (
+                      <div
+                        className="
+                          flex
+                          min-h-[200px]
+                          flex-col
+                          items-center
+                          justify-center
+                          gap-2
+                          rounded-lg
+                          border
+                          border-dashed
+                          border-slate-700
+                          px-6
+                          text-center
+                          text-[11px]
+                          text-slate-400
+                        "
+                      >
+                        <Search className="h-6 w-6 text-slate-600" />
+
+                        <p>
+                          No articles found for
+                          this search.
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={resetArticles}
+                          className="
+                            mt-1
+                            text-[10px]
+                            font-bold
+                            uppercase
+                            tracking-[0.14em]
+                            text-blue-300
+                            transition-colors
+                            hover:text-blue-200
+                          "
+                        >
+                          Clear search
+                        </button>
+                      </div>
+                    ) : (
+                      <GlobalArticleList
+                        articles={articles}
+                        onNavigate={close}
+                      />
+                    )}
+                  </div>
+
+                  <footer
+                    className="
+                      shrink-0
+                      border-t
+                      border-slate-700/60
+                      bg-[#0B132B]/95
+                      px-3
+                      py-2
+                      sm:px-4
+                    "
+                  >
+                    <GlobalPagination
+                      currentPage={articlePage}
+                      totalPages={articlePages}
+                      total={articleTotal}
+                      itemLabel="articles"
+                      onPageChange={(page) => {
+                        setArticlePage(page);
+
+                        scrollResultsToTop();
+                      }}
+                    />
+                  </footer>
+                </>
+              ) : tab === "sets" ? (
+                <>
+                  <GlobalQuickSearchControls
+                    value={setSearchInput}
+                    placeholder="Search boxes, sets and tournaments..."
+                    ariaLabel="Search sets and tournaments"
+                    onSearchChange={
+                      setSetSearchInput
+                    }
+                    onReset={resetSets}
+                    autoFocus
+                  />
+
+                  {setsLoading && (
+                    <div
+                      aria-hidden
+                      className="
+                        h-0.5
+                        w-full
+                        shrink-0
+                        animate-pulse
+                        bg-blue-500/80
+                      "
+                    />
+                  )}
+
+                  <div
+                    ref={resultsRef}
+                    aria-busy={setsLoading}
+                    className="
+                      min-h-0
+                      flex-1
+                      overflow-y-auto
+                      overscroll-contain
+                      px-2.5
+                      py-2
+                      sm:px-3
+                    "
+                  >
+                    {setsError ? (
+                      <div
+                        role="alert"
+                        className="
+                          flex
+                          min-h-[200px]
+                          flex-col
+                          items-center
+                          justify-center
+                          gap-2
+                          rounded-lg
+                          border
+                          border-red-500/40
+                          bg-red-500/10
+                          px-6
+                          text-center
+                          text-[11px]
+                          text-red-200
+                        "
+                      >
+                        <p>{setsError}</p>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSetReloadToken(
+                              (current) =>
+                                current + 1
+                            )
+                          }
+                          className="
+                            mt-1
+                            text-[10px]
+                            font-bold
+                            uppercase
+                            tracking-[0.14em]
+                            text-red-200
+                            underline-offset-2
+                            transition-colors
+                            hover:text-white
+                            hover:underline
+                          "
+                        >
+                          Retry
+                        </button>
+                      </div>
+                    ) : setLoading ? (
+                      <ListSkeleton />
+                    ) : sets.length === 0 ? (
+                      <div
+                        className="
+                          flex
+                          min-h-[200px]
+                          flex-col
+                          items-center
+                          justify-center
+                          gap-2
+                          rounded-lg
+                          border
+                          border-dashed
+                          border-slate-700
+                          px-6
+                          text-center
+                          text-[11px]
+                          text-slate-400
+                        "
+                      >
+                        <Search className="h-6 w-6 text-slate-600" />
+
+                        <p>
+                          No sets, boxes or
+                          tournaments found.
+                        </p>
+
+                        <button
+                          type="button"
+                          onClick={resetSets}
+                          className="
+                            mt-1
+                            text-[10px]
+                            font-bold
+                            uppercase
+                            tracking-[0.14em]
+                            text-blue-300
+                            transition-colors
+                            hover:text-blue-200
+                          "
+                        >
+                          Clear search
+                        </button>
+                      </div>
+                    ) : (
+                      <GlobalSetList
+                        sets={sets}
+                        onNavigate={close}
+                      />
+                    )}
+                  </div>
+
+                  <footer
+                    className="
+                      shrink-0
+                      border-t
+                      border-slate-700/60
+                      bg-[#0B132B]/95
+                      px-3
+                      py-2
+                      sm:px-4
+                    "
+                  >
+                    <GlobalPagination
+                      currentPage={setPage}
+                      totalPages={setPages}
+                      total={setTotal}
+                      itemLabel="sets & tournaments"
+                      onPageChange={(page) => {
+                        setSetPage(page);
 
                         scrollResultsToTop();
                       }}

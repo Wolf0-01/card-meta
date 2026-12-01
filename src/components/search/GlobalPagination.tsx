@@ -3,6 +3,8 @@
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 
 interface GlobalPaginationProps {
@@ -102,6 +104,33 @@ export default function GlobalPagination({
       "
     >
       <div className="flex items-center gap-1 overflow-x-auto">
+        <button
+          type="button"
+          aria-label="First page"
+          onClick={() => onPageChange(1)}
+          disabled={current <= 1}
+          className="
+            flex
+            h-7
+            w-7
+            shrink-0
+            items-center
+            justify-center
+            rounded-md
+            border
+            border-slate-700
+            bg-[#070D1F]
+            text-slate-400
+            transition-colors
+            hover:border-blue-500/60
+            hover:text-white
+            disabled:cursor-not-allowed
+            disabled:opacity-35
+          "
+        >
+          <ChevronsLeft className="h-4 w-4" />
+        </button>
+
         <button
           type="button"
           aria-label="Previous page"
@@ -224,6 +253,35 @@ export default function GlobalPagination({
           "
         >
           <ChevronRight className="h-4 w-4" />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Last page"
+          onClick={() =>
+            onPageChange(pages)
+          }
+          disabled={current >= pages}
+          className="
+            flex
+            h-7
+            w-7
+            shrink-0
+            items-center
+            justify-center
+            rounded-md
+            border
+            border-slate-700
+            bg-[#070D1F]
+            text-slate-400
+            transition-colors
+            hover:border-blue-500/60
+            hover:text-white
+            disabled:cursor-not-allowed
+            disabled:opacity-35
+          "
+        >
+          <ChevronsRight className="h-4 w-4" />
         </button>
       </div>
 

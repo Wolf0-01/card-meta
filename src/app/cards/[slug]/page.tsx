@@ -55,6 +55,10 @@ interface CardPageProps {
   params: Promise<{
     slug: string;
   }>;
+
+  searchParams: Promise<{
+    art?: string | string[];
+  }>;
 }
 
 const ATTRIBUTE_CLASSES: Record<string, string> = {
@@ -99,8 +103,17 @@ function formatStat(
 
 export default async function CardDetailPage({
   params,
+  searchParams,
 }: CardPageProps) {
-  const { slug } = await params;
+  const [{ slug }, query] = await Promise.all([
+    params,
+    searchParams,
+  ]);
+
+  const requestedArtId =
+    typeof query.art === "string"
+      ? query.art
+      : null;
 
   let prismaCard =
     await prisma.card.findUnique({
@@ -325,6 +338,7 @@ export default async function CardDetailPage({
       <CardArtworkProvider
         defaultImage={card.image}
         altArts={altArts}
+        initialArtId={requestedArtId}
       >
       <div
         className="

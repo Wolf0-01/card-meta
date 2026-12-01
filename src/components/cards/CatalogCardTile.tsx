@@ -43,6 +43,18 @@ interface CatalogCardTileProps {
    * El buscador global lo usa para cerrar el modal.
    */
   onNavigate?: () => void;
+
+  /**
+   * Arte alternativo concreto que debe mostrarse al abrir
+   * la ficha (`/cards/[slug]?art=...`).
+   */
+  artId?: string;
+
+  /**
+   * Número de artes alternativos disponibles. Se usa para
+   * mostrar un contador sobre el arte base.
+   */
+  altArtCount?: number;
 }
 
 function getLevelLabel(
@@ -64,6 +76,8 @@ export default function CatalogCardTile({
   priority = false,
   prefetch,
   onNavigate,
+  artId,
+  altArtCount = 0,
 }: CatalogCardTileProps) {
   const [failed, setFailed] =
     useState(false);
@@ -84,6 +98,14 @@ export default function CatalogCardTile({
     failed || !card.image
       ? "/cards/default.jpg"
       : card.image;
+
+  const href = artId
+    ? `/cards/${card.slug}?art=${encodeURIComponent(artId)}`
+    : `/cards/${card.slug}`;
+
+  const ariaLabel = artId
+    ? `${card.name} (alternate art)`
+    : card.name;
 
   function showTooltip() {
     const rect =
@@ -145,10 +167,10 @@ export default function CatalogCardTile({
     <>
       <Link
         ref={linkRef}
-        href={`/cards/${card.slug}`}
+        href={href}
         prefetch={prefetch}
         onNavigate={onNavigate}
-        aria-label={card.name}
+        aria-label={ariaLabel}
         onMouseEnter={showTooltip}
         onMouseLeave={hideTooltip}
         onFocus={showTooltip}
@@ -266,6 +288,49 @@ export default function CatalogCardTile({
               {levelLabel}
             </span>
           )}
+
+          {artId ? (
+            <span
+              className="
+                absolute
+                bottom-1.5
+                left-1
+                rounded
+                bg-sky-500/90
+                px-1
+                py-0.5
+                text-[8px]
+                font-black
+                leading-none
+                tracking-wide
+                text-white
+                shadow
+              "
+            >
+              ALT
+            </span>
+          ) : altArtCount > 0 ? (
+            <span
+              className="
+                absolute
+                bottom-1.5
+                left-1
+                rounded
+                bg-black/80
+                px-1
+                py-0.5
+                text-[8px]
+                font-black
+                leading-none
+                tracking-wide
+                text-sky-300
+                shadow
+              "
+            >
+              +{altArtCount} ART
+              {altArtCount === 1 ? "" : "S"}
+            </span>
+          ) : null}
         </div>
 
         <RarityBadge

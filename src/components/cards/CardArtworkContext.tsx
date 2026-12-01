@@ -44,6 +44,12 @@ interface CardArtworkProviderProps {
 
   altArts: CardArtworkSource[];
 
+  /**
+   * Arte que debe quedar seleccionado al abrir la ficha
+   * (por ejemplo el de `/cards/[slug]?art=...`).
+   */
+  initialArtId?: string | null;
+
   children: ReactNode;
 }
 
@@ -54,6 +60,7 @@ interface CardArtworkProviderProps {
 export function CardArtworkProvider({
   defaultImage,
   altArts,
+  initialArtId,
   children,
 }: CardArtworkProviderProps) {
   const options = useMemo<CardArtworkOption[]>(
@@ -92,7 +99,18 @@ export function CardArtworkProvider({
   );
 
   const [selectedId, setSelectedId] =
-    useState(options[0]?.id ?? "default");
+    useState(() => {
+      if (
+        initialArtId &&
+        altArts.some(
+          (art) => art.id === initialArtId
+        )
+      ) {
+        return initialArtId;
+      }
+
+      return options[0]?.id ?? "default";
+    });
 
   const selected =
     options.find(

@@ -6,6 +6,14 @@ import type {
 LinkMarker,
 } from "./card";
 
+export interface CardPreviewAltArt {
+id: string;
+
+image: string;
+
+isDefault: boolean;
+}
+
 export interface CardPreviewData {
 id: number;
 
@@ -47,6 +55,24 @@ defense: number | null;
 frameType: string | null;
 
 description: string | null;
+
+/**
+ * Ilustraciones alternativas oficiales. Solo se carga en
+ * los resultados del buscador global para poder mostrar
+ * todas las variantes de una carta.
+ */
+altArts?: CardPreviewAltArt[];
+}
+
+/**
+ * Resultado del buscador global. Cada arte alternativo se
+ * devuelve como una fila propia para que la paginación y
+ * el contador total reflejen todas las ilustraciones.
+ */
+export interface CardSearchResultData
+  extends CardPreviewData {
+  /** ID del arte alternativo; `null` para el arte base. */
+  altArtId?: string | null;
 }
 
 export type {
