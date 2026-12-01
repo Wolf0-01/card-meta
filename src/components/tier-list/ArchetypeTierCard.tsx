@@ -25,7 +25,7 @@ interface ArchetypeTierCardProps {
 
 /**
  * Tarjeta compacta de arquetipo dentro de una franja de Tier.
- * Enlaza a las listas públicas filtradas en /decks?q=.
+ * Enlaza directamente al Deck Breakdown del arquetipo.
  */
 export default function ArchetypeTierCard({
   archetype,
@@ -35,12 +35,12 @@ export default function ArchetypeTierCard({
 
   return (
     <Link
-      href={`/decks?q=${encodeURIComponent(
+      href={`/decks/breakdown/${encodeURIComponent(
         archetype.searchTerm
       )}${
-        format === "rush" ? "&format=rush" : ""
+        format === "rush" ? "?format=rush" : ""
       }`}
-      aria-label={`View public decks for ${archetype.name}`}
+      aria-label={`View deck breakdown for ${archetype.name}`}
       className="
         group
         flex
@@ -281,7 +281,7 @@ export default function ArchetypeTierCard({
               group-hover:opacity-100
             "
           >
-            View lists
+            Deck breakdown
 
             <ArrowUpRight className="h-2.5 w-2.5" />
           </span>

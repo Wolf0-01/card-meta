@@ -24,7 +24,7 @@ export interface TierListArchetype {
 
   name: string;
 
-  /** Término que se envía a /decks?q= para abrir sus listas. */
+  /** Término que se envía a /decks/breakdown/[archetype]. */
   searchTerm: string;
 
   tier: TierBandKey;
@@ -83,6 +83,13 @@ const BAND_BY_TIER: Record<
   HIGH_POTENTIAL: "high-potential",
 };
 
+const RARITY_WEIGHT: Record<string, number> = {
+  UR: 4,
+  SR: 3,
+  R: 2,
+  N: 1,
+};
+
 function normalize(value: string): string {
   return value
     .normalize("NFD")
@@ -108,10 +115,6 @@ interface DeckForTierList {
 /**
  * Construye la Tier List competitiva a partir de las
  * entradas reales que mantiene el staff en PostgreSQL.
- *
- * Los contadores de mazos y cartas se calculan con el
- * catálogo público; el orden y el Power Score son
- * editoriales y se editan desde /tier-list.
  */
 export const getTierList = cache(
   async (
@@ -177,41 +180,91 @@ export const getTierList = cache(
         entry.cardName ? [entry.cardName] : []
     );
 
-    const cards =
-      ygoproIds.length > 0 ||
-      cardNames.length > 0
-        ? await prisma.card.findMany({
-            where: {
-              OR: [
-                ...(ygoproIds.length > 0
-                  ? [
-                      {
-                        ygoproId: {
-                          in: ygoproIds,
-                        },
-                      },
-                    ]
-                  : []),
+    const missingArtNames = entries
+      .filter(
+        (entry) =>
+          !entry.ygoproId && !entry.cardName
+      )
+      .map((entry) => entry.archetype.trim())
+      .filter(Boolean);
 
-                ...(cardNames.length > 0
-                  ? [
-                      {
-                        name: {
-                          in: cardNames,
+    const [cards, fallbackCandidates] =
+      await Promise.all([
+        ygoproIds.length > 0 ||
+        cardNames.length > 0
+          ? prisma.card.findMany({
+              where: {
+                OR: [
+                  ...(ygoproIds.length > 0
+                    ? [
+                        {
+                          ygoproId: {
+                            in: ygoproIds,
+                          },
                         },
-                      },
-                    ]
-                  : []),
-              ],
-            },
+                      ]
+                    : []),
 
-            select: {
-              name: true,
-              ygoproId: true,
-              image: true,
-            },
-          })
-        : [];
+                  ...(cardNames.length > 0
+                    ? [
+                        {
+                          name: {
+                            in: cardNames,
+                          },
+                        },
+                      ]
+                    : []),
+                ],
+              },
+
+              select: {
+                name: true,
+                ygoproId: true,
+                image: true,
+              },
+            })
+          : Promise.resolve([]),
+
+        missingArtNames.length > 0
+          ? prisma.card.findMany({
+              where: {
+                format,
+                OR: missingArtNames.flatMap(
+                  (name) => [
+                    {
+                      archetype: {
+                        equals: name,
+                        mode: "insensitive" as const,
+                      },
+                    },
+                    {
+                      name: {
+                        equals: name,
+                        mode: "insensitive" as const,
+                      },
+                    },
+                    {
+                      name: {
+                        contains: name,
+                        mode: "insensitive" as const,
+                      },
+                    },
+                  ]
+                ),
+              },
+
+              select: {
+                name: true,
+                archetype: true,
+                ygoproId: true,
+                image: true,
+                rarity: true,
+              },
+
+              take: 150,
+            })
+          : Promise.resolve([]),
+      ]);
 
     const cardsById = new Map(
       cards.flatMap((card) =>
@@ -223,7 +276,7 @@ export const getTierList = cache(
 
     const cardsByName = new Map(
       cards.map((card) => [
-        card.name,
+        card.name.toLowerCase(),
         card,
       ])
     );
@@ -254,16 +307,52 @@ export const getTierList = cache(
           }
         ).length;
 
-        const signature =
+        const explicitSignature =
           (entry.ygoproId
             ? cardsById.get(entry.ygoproId)
             : undefined) ??
           (entry.cardName
-            ? cardsByName.get(entry.cardName)
+            ? cardsByName.get(
+                entry.cardName.toLowerCase()
+              )
             : undefined);
 
+        const fallbackSignature =
+          explicitSignature ??
+          fallbackCandidates
+            .filter(
+              (card) =>
+                normalize(
+                  card.archetype ?? ""
+                ) === normalizedArchetype ||
+                normalize(card.name).includes(
+                  normalizedArchetype
+                )
+            )
+            .sort((a, b) => {
+              const exactA =
+                normalize(a.name) ===
+                normalizedArchetype
+                  ? 1
+                  : 0;
+              const exactB =
+                normalize(b.name) ===
+                normalizedArchetype
+                  ? 1
+                  : 0;
+              if (exactB !== exactA) {
+                return exactB - exactA;
+              }
+              return (
+                (RARITY_WEIGHT[b.rarity ?? ""] ??
+                  0) -
+                (RARITY_WEIGHT[a.rarity ?? ""] ??
+                  0)
+              );
+            })[0];
+
         const image =
-          getCardImageSrc(signature) ??
+          getCardImageSrc(fallbackSignature) ??
           (entry.ygoproId
             ? `/cards/${entry.ygoproId}.jpg`
             : null);
@@ -291,7 +380,7 @@ export const getTierList = cache(
 
           signatureName:
             entry.cardName ??
-            signature?.name ??
+            fallbackSignature?.name ??
             null,
 
           notes: entry.notes,
