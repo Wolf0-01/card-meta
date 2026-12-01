@@ -261,7 +261,7 @@ export default function GlobalCardSearch() {
     useState("popularity");
 
   const [cardDirection, setCardDirection] =
-    useState<"asc" | "desc">("asc");
+    useState<"asc" | "desc">("desc");
 
   const [cardPage, setCardPage] =
     useState(1);
@@ -1140,7 +1140,7 @@ export default function GlobalCardSearch() {
 
     setCardSort("popularity");
 
-    setCardDirection("asc");
+    setCardDirection("desc");
 
     setCardPage(1);
 
