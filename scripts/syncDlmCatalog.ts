@@ -6,6 +6,8 @@ import { syncDlmCatalog } from "../src/lib/sync/cards";
 
 async function main() {
   await syncDlmCatalog({
+    mode: "full",
+
     dryRun: process.argv.includes("--dry-run"),
   });
 }

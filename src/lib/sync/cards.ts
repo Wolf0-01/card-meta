@@ -42,7 +42,21 @@ const CATALOG_PAGE_SIZE = 1000;
 
 const CATALOG_MAX_PAGES = 40;
 
-const WRITE_BATCH_SIZE = 50;
+/**
+ * Modo web (`/api/admin/sync`): solo se consultan las cartas
+ * publicadas en los últimos meses. La API acepta `sort=-release`,
+ * así que la primera página ya contiene los lanzamientos más
+ * recientes y no hace falta recorrer el catálogo histórico.
+ */
+const QUICK_RELEASE_WINDOW_DAYS = 365;
+
+const QUICK_PAGE_SIZE = 1000;
+
+const QUICK_MAX_PAGES = 2;
+
+const WRITE_BATCH_SIZE = 100;
+
+const WRITE_CONCURRENCY = 3;
 
 const ALT_ART_PAGE_SIZE = 100;
 
@@ -52,13 +66,26 @@ const ALT_ART_DEFAULT_TARGETS = [
   "Super Polymerization",
 ];
 
+export type SyncDlmCatalogMode =
+  | "quick"
+  | "full";
+
 export interface SyncDlmCatalogOptions {
+  /**
+   * "quick" (panel web) actualiza solo las cartas recientes y
+   * está pensado para completarse en pocos segundos.
+   * "full" (CLI) recorre todo el catálogo histórico.
+   */
+  mode?: SyncDlmCatalogMode;
+
   dryRun?: boolean;
 
   log?: SyncLog;
 }
 
 export interface SyncDlmCatalogResult {
+  mode: SyncDlmCatalogMode;
+
   speed: number;
 
   rush: number;
@@ -122,6 +149,8 @@ interface DlmCard {
   alternateArt?: unknown;
 
   rush?: unknown;
+
+  release?: unknown;
 
   scale?: unknown;
 
@@ -795,6 +824,134 @@ async function loadCatalog(
   };
 }
 
+function getReleaseTime(
+  value: unknown
+): number | null {
+  if (typeof value !== "string" || !value.trim()) {
+    return null;
+  }
+
+  const time = Date.parse(value);
+
+  return Number.isNaN(time) ? null : time;
+}
+
+/**
+ * Descarga solo las cartas más recientes. La API ordena por
+ * `release` descendente, así que se deja de paginar en cuanto
+ * la última fila sale de la ventana reciente.
+ */
+async function loadRecentRows(
+  baseParams: string,
+  label: string,
+  log: SyncLog
+): Promise<DlmCard[]> {
+  const cutoff =
+    Date.now() -
+    QUICK_RELEASE_WINDOW_DAYS *
+      24 *
+      60 *
+      60 *
+      1000;
+
+  const rows: DlmCard[] = [];
+
+  for (
+    let page = 1;
+    page <= QUICK_MAX_PAGES;
+    page += 1
+  ) {
+    const payload = await fetchCatalogPage(
+      `${API_BASE}?${baseParams}sort=-release&page=${page}&limit=${QUICK_PAGE_SIZE}`,
+      log
+    );
+
+    if (payload.length === 0) {
+      break;
+    }
+
+    rows.push(...payload);
+
+    log(
+      `   ${label} reciente página ${page}: ${payload.length} filas`
+    );
+
+    if (payload.length < QUICK_PAGE_SIZE) {
+      break;
+    }
+
+    const oldest = getReleaseTime(
+      payload[payload.length - 1]?.release
+    );
+
+    if (oldest !== null && oldest < cutoff) {
+      break;
+    }
+  }
+
+  return rows;
+}
+
+async function loadQuickCatalog(
+  log: SyncLog
+) {
+  log(
+    `⚡ Modo rápido: solo cartas publicadas en los últimos ${QUICK_RELEASE_WINDOW_DAYS} días (Speed + Rush en paralelo).`
+  );
+
+  const [speedRows, rushRows] =
+    await Promise.all([
+      loadRecentRows("", "Speed", log),
+      loadRecentRows("rush=true&", "Rush", log),
+    ]);
+
+  return {
+    speed: selectRepresentatives(
+      speedRows.filter((row) => row.rush !== true)
+    ),
+
+    rush: selectRepresentatives(rushRows),
+  };
+}
+
+/**
+ * Ejecuta escrituras por bloques con un pequeño grado de
+ * concurrencia para no encadenar una transacción por lote.
+ */
+async function runWriteBatches<T>(
+  items: T[],
+  run: (batch: T[]) => Promise<unknown>
+) {
+  for (
+    let index = 0;
+    index < items.length;
+    index += WRITE_BATCH_SIZE * WRITE_CONCURRENCY
+  ) {
+    const group: Promise<unknown>[] = [];
+
+    for (
+      let offset = index;
+      offset <
+      Math.min(
+        index + WRITE_BATCH_SIZE * WRITE_CONCURRENCY,
+        items.length
+      );
+      offset += WRITE_BATCH_SIZE
+    ) {
+      group.push(
+        run(
+          items.slice(
+            offset,
+            offset + WRITE_BATCH_SIZE
+          )
+        )
+      );
+    }
+
+    await Promise.all(group);
+  }
+}
+
 function jsonEqual(
   left: unknown,
   right: unknown
@@ -910,11 +1067,19 @@ export async function syncDlmCatalog(
 
   const dryRun = options.dryRun === true;
 
+  const mode: SyncDlmCatalogMode =
+    options.mode ?? "full";
+
   log(
-    "🃏 Sincronizando catálogo completo de Duel Links Meta…"
+    mode === "quick"
+      ? "🃏 Sincronizando novedades del catálogo de Duel Links Meta…"
+      : "🃏 Sincronizando catálogo completo de Duel Links Meta…"
   );
 
-  const { speed, rush } = await loadCatalog(log);
+  const { speed, rush } =
+    mode === "quick"
+      ? await loadQuickCatalog(log)
+      : await loadCatalog(log);
 
   log("");
 
@@ -1120,6 +1285,8 @@ export async function syncDlmCatalog(
   );
 
   const result: SyncDlmCatalogResult = {
+    mode,
+
     speed: speed.length,
 
     rush: rush.length,
@@ -1139,17 +1306,12 @@ export async function syncDlmCatalog(
     return result;
   }
 
-  for (
-    let index = 0;
-    index < updates.length;
-    index += WRITE_BATCH_SIZE
-  ) {
-    const batch = updates.slice(
-      index,
-      index + WRITE_BATCH_SIZE
-    );
+  log(
+    `💾 Aplicando ${updates.length} actualizaciones en lotes de ${WRITE_BATCH_SIZE}...`
+  );
 
-    await prisma.$transaction(
+  await runWriteBatches(updates, (batch) =>
+    prisma.$transaction(
       batch.map(({ card, data }) =>
         prisma.card.update({
           where: {
@@ -1159,24 +1321,23 @@ export async function syncDlmCatalog(
           data,
         })
       )
-    );
-  }
+    )
+  );
 
-  for (
-    let index = 0;
-    index < creates.length;
-    index += WRITE_BATCH_SIZE
-  ) {
-    const batch = creates.slice(
-      index,
-      index + WRITE_BATCH_SIZE
+  if (creates.length > 0) {
+    log(
+      `💾 Insertando ${creates.length} cartas nuevas en lotes de ${WRITE_BATCH_SIZE}...`
     );
 
-    await prisma.card.createMany({
-      data: batch,
+    await runWriteBatches(
+      creates,
+      (batch) =>
+        prisma.card.createMany({
+          data: batch,
 
-      skipDuplicates: true,
-    });
+          skipDuplicates: true,
+        })
+    );
   }
 
   const [total, byFormat] = await Promise.all([

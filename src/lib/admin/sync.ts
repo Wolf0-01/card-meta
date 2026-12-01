@@ -4,7 +4,6 @@ import {
   syncDlmCatalog,
   syncSets,
   syncSkills,
-  syncSpeedAltArts,
   type SyncLog,
 } from "@/lib/sync";
 
@@ -60,18 +59,11 @@ const TASKS: Record<AdminSyncTask, SyncStep[]> = {
 
   cards: [
     {
-      label: "Duel Links catalog (Speed + Rush)",
+      label: "Latest cards (Speed + Rush, quick)",
 
       run: (log) =>
         syncDlmCatalog({
-          log,
-        }),
-    },
-    {
-      label: "Speed alternate arts",
-
-      run: (log) =>
-        syncSpeedAltArts({
+          mode: "quick",
           log,
         }),
     },

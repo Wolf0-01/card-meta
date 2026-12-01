@@ -14,6 +14,7 @@ export {
 export {
   syncDlmCatalog,
   syncSpeedAltArts,
+  type SyncDlmCatalogMode,
   type SyncDlmCatalogOptions,
   type SyncDlmCatalogResult,
   type SyncSpeedAltArtsOptions,

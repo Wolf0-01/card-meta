@@ -277,13 +277,13 @@ export default function AdminSyncPanel() {
               </h2>
 
               <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
-                Import new Speed cards, sync
-                Rush and update the{" "}
+                Sync the latest Speed and Rush
+                cards and their{" "}
                 <code className="text-amber-200">
                   obtain
                 </code>{" "}
-                sources for both formats. It may take
-                several minutes.
+                sources. Historical alternate arts are
+                synced from the CLI.
               </p>
             </div>
           </div>
