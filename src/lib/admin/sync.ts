@@ -1,6 +1,12 @@
-import { spawn } from "node:child_process";
-
-import path from "node:path";
+import {
+  createSyncLogSink,
+  syncBanlist,
+  syncDlmCatalog,
+  syncSets,
+  syncSkills,
+  syncSpeedAltArts,
+  type SyncLog,
+} from "@/lib/sync";
 
 export type AdminSyncTask =
   | "sets"
@@ -11,17 +17,7 @@ export type AdminSyncTask =
 interface SyncStep {
   label: string;
 
-  script: string;
-
-  args: string[];
-}
-
-interface StepResult extends SyncStep {
-  code: number;
-
-  output: string;
-
-  timedOut: boolean;
+  run: (log: SyncLog) => Promise<unknown>;
 }
 
 export interface AdminSyncResult {
@@ -36,20 +32,14 @@ export interface AdminSyncResult {
   output: string;
 }
 
-const TSX_CLI = path.join(
-  process.cwd(),
-  "node_modules",
-  "tsx",
-  "dist",
-  "cli.mjs"
-);
-
 const MAX_OUTPUT_LENGTH = 60_000;
 
-const SCRIPT_TIMEOUT_MS = 20 * 60 * 1000;
-
 /*
- * Los scripts son los mismos que se ejecutan por CLI.
+ * Las tareas llaman directamente a la lógica compartida de
+ * `src/lib/sync`. Antes se lanzaban con `tsx` y `child_process`,
+ * lo que fallaba en Vercel porque el binario no forma parte del
+ * bundle serverless.
+ *
  * `syncSetMeta` respeta los banners marcados con #manual.
  * `syncDlmCatalog` sincroniza Speed y Rush juntos sin perder
  * las cartas compartidas, y `syncSpeedAltArts` restaura los
@@ -60,9 +50,11 @@ const TASKS: Record<AdminSyncTask, SyncStep[]> = {
     {
       label: "Sets and banners (Speed + Rush)",
 
-      script: "scripts/syncSetMeta.ts",
-
-      args: ["--apply"],
+      run: (log) =>
+        syncSets({
+          apply: true,
+          log,
+        }),
     },
   ],
 
@@ -70,16 +62,18 @@ const TASKS: Record<AdminSyncTask, SyncStep[]> = {
     {
       label: "Duel Links catalog (Speed + Rush)",
 
-      script: "scripts/syncDlmCatalog.ts",
-
-      args: [],
+      run: (log) =>
+        syncDlmCatalog({
+          log,
+        }),
     },
     {
       label: "Speed alternate arts",
 
-      script: "scripts/syncSpeedAltArts.ts",
-
-      args: [],
+      run: (log) =>
+        syncSpeedAltArts({
+          log,
+        }),
     },
   ],
 
@@ -87,9 +81,10 @@ const TASKS: Record<AdminSyncTask, SyncStep[]> = {
     {
       label: "Duel Links banlist",
 
-      script: "scripts/syncBanlist.ts",
-
-      args: [],
+      run: (log) =>
+        syncBanlist({
+          log,
+        }),
     },
   ],
 
@@ -97,9 +92,10 @@ const TASKS: Record<AdminSyncTask, SyncStep[]> = {
     {
       label: "Skills and effects",
 
-      script: "scripts/syncSkills.ts",
-
-      args: [],
+      run: (log) =>
+        syncSkills({
+          log,
+        }),
     },
   ],
 };
@@ -113,96 +109,6 @@ export function isAdminSyncTask(
     value === "banlist" ||
     value === "skills"
   );
-}
-
-function appendOutput(
-  current: string,
-  chunk: Buffer
-) {
-  const next = current + chunk.toString();
-
-  return next.length > MAX_OUTPUT_LENGTH
-    ? next.slice(-MAX_OUTPUT_LENGTH)
-    : next;
-}
-
-function runStep(
-  step: SyncStep
-): Promise<StepResult> {
-  return new Promise((resolve) => {
-    let output = "";
-
-    let timedOut = false;
-
-    const child = spawn(
-      process.execPath,
-      [
-        TSX_CLI,
-        step.script,
-        ...step.args,
-      ],
-      {
-        cwd: process.cwd(),
-
-        env: {
-          ...process.env,
-
-          FORCE_COLOR: "0",
-        },
-
-        windowsHide: true,
-      }
-    );
-
-    const timer = setTimeout(() => {
-      timedOut = true;
-
-      child.kill("SIGTERM");
-    }, SCRIPT_TIMEOUT_MS);
-
-    child.stdout.on("data", (chunk: Buffer) => {
-      output = appendOutput(output, chunk);
-    });
-
-    child.stderr.on("data", (chunk: Buffer) => {
-      output = appendOutput(output, chunk);
-    });
-
-    child.on("error", (error) => {
-      clearTimeout(timer);
-
-      output = appendOutput(
-        output,
-        Buffer.from(
-          `\n${error.message}\n`
-        )
-      );
-
-      resolve({
-        ...step,
-
-        code: 1,
-
-        output,
-
-        timedOut,
-      });
-    });
-
-    child.on("close", (code) => {
-      clearTimeout(timer);
-
-      resolve({
-        ...step,
-
-        code: code ?? 1,
-
-        output,
-
-        timedOut,
-      });
-    });
-  });
 }
 
 function summarize(output: string) {
@@ -226,33 +132,49 @@ function summarize(output: string) {
     .join("\n");
 }
 
+function describeError(error: unknown) {
+  if (error instanceof Error) {
+    return `${error.name}: ${error.message}`;
+  }
+
+  return String(error);
+}
+
 export async function runAdminSync(
   task: AdminSyncTask
 ): Promise<AdminSyncResult> {
   const startedAt = Date.now();
 
-  const results: StepResult[] = [];
+  const sink = createSyncLogSink();
 
   let ok = true;
 
   for (const step of TASKS[task]) {
-    const result = await runStep(step);
+    sink.log(`\n=== ${step.label} ===`);
 
-    results.push(result);
-
-    if (result.code !== 0) {
+    try {
+      await step.run(sink.log);
+    } catch (error) {
       ok = false;
+
+      console.error(
+        `ADMIN SYNC STEP ERROR (${step.label}):`,
+        error
+      );
+
+      sink.log(
+        `❌ Error en ${step.label}: ${describeError(
+          error
+        )}`
+      );
 
       break;
     }
   }
 
-  const output = results
-    .map(
-      (result) =>
-        `\n=== ${result.label} (${result.script}) ===\n${result.output}`
-    )
-    .join("\n");
+  const output = sink
+    .getOutput()
+    .slice(-MAX_OUTPUT_LENGTH);
 
   return {
     task,
