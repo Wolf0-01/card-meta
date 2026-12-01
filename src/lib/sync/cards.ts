@@ -1060,6 +1060,32 @@ function resolveYgoproId(
   return desired;
 }
 
+/**
+ * Genera un slug único por carta. Cuando una carta compartida
+ * ya ocupa el slug base (normalmente la versión Speed), la
+ * variante Rush recibe el sufijo `-rush` en lugar de un número
+ * arbitrario.
+ */
+function buildCardSlug(
+  name: string,
+  format: "speed" | "rush",
+  used: Set<string>
+): string {
+  const base = slugifyCardName(name) || "card";
+
+  if (!used.has(base.toLowerCase())) {
+    used.add(base.toLowerCase());
+
+    return base;
+  }
+
+  if (format === "rush") {
+    return uniqueCardSlug(`${base}-rush`, used);
+  }
+
+  return uniqueCardSlug(base, used);
+}
+
 export async function syncDlmCatalog(
   options: SyncDlmCatalogOptions = {}
 ): Promise<SyncDlmCatalogResult> {
@@ -1131,24 +1157,26 @@ export async function syncDlmCatalog(
     },
   })) as ExistingCard[];
 
-  const byExactName = new Map(
-    cards.map((card) => [card.name, card])
-  );
-
-  const byNameKey = new Map<
+  /*
+   * Una misma carta puede existir en Speed y en Rush, así que
+   * las filas existentes se indexan por (formato + nombre).
+   */
+  const byNameKeyFormat = new Map<
     string,
     ExistingCard[]
   >();
 
   for (const card of cards) {
-    const key = normalizeName(card.name);
+    const key = `${card.format}::${normalizeName(
+      card.name
+    )}`;
 
-    const list = byNameKey.get(key);
+    const list = byNameKeyFormat.get(key);
 
     if (list) {
       list.push(card);
     } else {
-      byNameKey.set(key, [card]);
+      byNameKeyFormat.set(key, [card]);
     }
   }
 
@@ -1166,12 +1194,13 @@ export async function syncDlmCatalog(
     )
   );
 
-  const usedNames = new Set(
-    cards.map((card) => card.name)
-  );
-
-  const speedNames = new Set(
-    speed.map((card) => card.nameKey)
+  const usedNameFormat = new Set(
+    cards.map(
+      (card) =>
+        `${card.format}::${normalizeName(
+          card.name
+        )}`
+    )
   );
 
   const updates: {
@@ -1186,27 +1215,35 @@ export async function syncDlmCatalog(
   let skippedConflicts = 0;
 
   function findExisting(
-    card: NormalizedCard
+    card: NormalizedCard,
+    format: "speed" | "rush"
   ): ExistingCard | undefined {
-    const exact = byExactName.get(card.name);
+    const candidates =
+      byNameKeyFormat.get(
+        `${format}::${card.nameKey}`
+      ) ?? [];
 
-    if (exact) {
-      return exact;
+    if (candidates.length === 0) {
+      return undefined;
     }
 
-    const candidates =
-      byNameKey.get(card.nameKey) ?? [];
+    const exact = candidates.find(
+      (candidate) => candidate.name === card.name
+    );
 
-    return candidates.length === 1
-      ? candidates[0]
-      : undefined;
+    return (
+      exact ??
+      (candidates.length === 1
+        ? candidates[0]
+        : undefined)
+    );
   }
 
   function planCard(
     card: NormalizedCard,
     format: "speed" | "rush"
   ) {
-    const existing = findExisting(card);
+    const existing = findExisting(card, format);
 
     const ygoproId = resolveYgoproId(
       existing,
@@ -1238,14 +1275,17 @@ export async function syncDlmCatalog(
       return;
     }
 
-    if (usedNames.has(card.name)) {
+    const nameFormatKey = `${format}::${card.nameKey}`;
+
+    if (usedNameFormat.has(nameFormatKey)) {
       skippedConflicts += 1;
 
       return;
     }
 
-    const slug = uniqueCardSlug(
-      slugifyCardName(card.name),
+    const slug = buildCardSlug(
+      card.name,
+      format,
       usedSlugs
     );
 
@@ -1257,7 +1297,7 @@ export async function syncDlmCatalog(
       ...desired,
     });
 
-    usedNames.add(card.name);
+    usedNameFormat.add(nameFormatKey);
 
     if (ygoproId !== null) {
       owners.set(ygoproId, -1);
@@ -1268,11 +1308,12 @@ export async function syncDlmCatalog(
     planCard(card, "speed");
   }
 
+  /*
+   * Rush se procesa de forma independiente. Las cartas
+   * compartidas con Speed ya no se omiten: cada formato
+   * conserva su propia fila con su texto e imagen.
+   */
   for (const card of rush) {
-    if (speedNames.has(card.nameKey)) {
-      continue;
-    }
-
     planCard(card, "rush");
   }
 
@@ -1571,12 +1612,26 @@ export async function syncSpeedAltArts(
     },
   });
 
-  const cardByName = new Map(
-    cards.map((card) => [
+  /*
+   * Solo los registros Speed pueden recibir los artes Speed.
+   * Si una carta existe también en Rush, nunca debe elegirse
+   * esa fila por error.
+   */
+  const cardByName = new Map<
+    string,
+    (typeof cards)[number]
+  >();
+
+  for (const card of cards) {
+    if (card.format !== "speed") {
+      continue;
+    }
+
+    cardByName.set(
       normalizeName(card.name),
-      card,
-    ])
-  );
+      card
+    );
+  }
 
   const ygoproOwners = new Map<
     number,

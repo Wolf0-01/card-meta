@@ -63,7 +63,13 @@ model Card {
 
   ygoproId Int? @unique
 
-  name String @unique
+  /**
+   * El nombre no es único globalmente: una misma carta puede
+   * existir en Speed Duel y Rush Duel con textos, imágenes y
+   * rarezas distintos. La combinación (name, format) es la
+   * que identifica una carta.
+   */
+  name String
 
   slug String @unique
 
@@ -117,6 +123,7 @@ model Card {
 
   altArts CardAltArt[]
 
+  @@unique([name, format])
   @@index([name])
   @@index([type])
   @@index([format])

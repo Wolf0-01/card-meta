@@ -142,6 +142,23 @@ export default async function CardDetailPage({
     }
   }
 
+  /*
+   * Compatibilidad con URLs en minúsculas como
+   * `/cards/dark-magician`. Los slugs se guardan con
+   * mayúsculas, así que se hace una búsqueda sin distinguir
+   * mayúsculas antes de devolver 404.
+   */
+  if (!prismaCard) {
+    prismaCard = await prisma.card.findFirst({
+      where: {
+        slug: {
+          equals: slug,
+          mode: "insensitive",
+        },
+      },
+    });
+  }
+
   if (!prismaCard) {
     notFound();
   }
@@ -175,6 +192,8 @@ export default async function CardDetailPage({
             where: {
               archetype:
                 card.archetype,
+
+              format: card.format,
 
               NOT: {
                 id: card.id,

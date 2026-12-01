@@ -103,6 +103,8 @@ interface ExistingCard {
 
   slug: string;
 
+  format: string;
+
   ygoproId: number | null;
 
   archetype: string | null;
@@ -201,6 +203,8 @@ async function main() {
 
         slug: true,
 
+        format: true,
+
         ygoproId: true,
 
         archetype: true,
@@ -235,30 +239,14 @@ async function main() {
   }
 
   /*
-   * Paso 1: limpiar todas las marcas Rush antiguas.
-   * Después se vuelven a marcar solo las cartas reales de
-   * la API de Rush.
-   */
-  const reset = await prisma.card.updateMany({
-    data: {
-      format: "speed",
-    },
-  });
-
-  console.log(
-    `\n🧹 Reset: ${reset.count} cartas marcadas como Speed.`
-  );
-
-  /*
-   * Paso 2: actualizar las cartas que ya existían.
+   * Ya no se resetea todo el catálogo a Speed: eso destruía
+   * las filas Speed de las cartas compartidas. Solo se
+   * actualizan filas Rush y se insertan las que falten.
    */
   const updated = await applyUpdates(
     plan.updates
   );
 
-  /*
-   * Paso 3: insertar las cartas Rush que faltaban.
-   */
   const created = await applyCreates(
     plan.creates
   );
@@ -280,8 +268,17 @@ function buildPlan(
   existingCards: ExistingCard[],
   cards: NormalizedCard[]
 ): SyncPlan {
+  /*
+   * Solo las filas Rush pueden actualizarse aquí. Las cartas
+   * de Speed con el mismo nombre jamás se tocan: se crea una
+   * fila Rush independiente.
+   */
+  const rushCards = existingCards.filter(
+    (card) => card.format === "rush"
+  );
+
   const byName = new Map(
-    existingCards.map((card) => [
+    rushCards.map((card) => [
       normalizeName(card.name),
       card,
     ])
@@ -291,7 +288,7 @@ function buildPlan(
     number,
     ExistingCard
   >(
-    existingCards
+    rushCards
       .filter(
         (
           card
@@ -397,10 +394,18 @@ function buildPlan(
       slugifyCardName(card.name) ||
       `rush-${card.konamiId ?? cards.length}`;
 
-    const slug = uniqueCardSlug(
-      baseSlug,
-      usedSlugs
-    );
+    /*
+     * Si el slug base ya lo ocupa la versión Speed, la fila
+     * Rush usa `-rush` para no colisionar.
+     */
+    const slug = usedSlugs.has(
+      baseSlug.toLowerCase()
+    )
+      ? uniqueCardSlug(
+          `${baseSlug}-rush`,
+          usedSlugs
+        )
+      : uniqueCardSlug(baseSlug, usedSlugs);
 
     creates.push({
       ygoproId,
@@ -446,6 +451,8 @@ function buildPlan(
       name: card.name,
 
       slug,
+
+      format: "rush",
 
       ygoproId,
 
@@ -907,17 +914,23 @@ async function verifyKnownCards() {
   );
 
   for (const name of names) {
-    const card = cards.find(
+    const matches = cards.filter(
       (item) => item.name === name
     );
 
-    console.log(
-      `   ${name}: ${
-        card
-          ? `${card.format} | ${card.type} | ATK ${card.attack ?? "—"} / DEF ${card.defense ?? "—"} | ${card.image ?? "sin imagen"}`
-          : "NO ENCONTRADA"
-      }`
-    );
+    if (matches.length === 0) {
+      console.log(`   ${name}: NO ENCONTRADA`);
+
+      continue;
+    }
+
+    console.log(`   ${name}:`);
+
+    for (const card of matches) {
+      console.log(
+        `      ${card.format} | ${card.type} | ATK ${card.attack ?? "—"} / DEF ${card.defense ?? "—"} | ${card.image ?? "sin imagen"}`
+      );
+    }
   }
 }
 

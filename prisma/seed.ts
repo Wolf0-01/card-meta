@@ -158,10 +158,11 @@ async function main(){
 
 
   const blueEyesCard =
-  await prisma.card.findUnique({
+  await prisma.card.findFirst({
 
     where:{
-      name:"Blue-Eyes White Dragon"
+      name:"Blue-Eyes White Dragon",
+      format:"speed"
     }
 
   });
@@ -169,10 +170,11 @@ async function main(){
 
 
   const darkMagicianCard =
-  await prisma.card.findUnique({
+  await prisma.card.findFirst({
 
     where:{
-      name:"Dark Magician"
+      name:"Dark Magician",
+      format:"speed"
     }
 
   });
@@ -180,10 +182,11 @@ async function main(){
 
 
   const mstCard =
-  await prisma.card.findUnique({
+  await prisma.card.findFirst({
 
     where:{
-      name:"Mystical Space Typhoon"
+      name:"Mystical Space Typhoon",
+      format:"speed"
     }
 
   });
