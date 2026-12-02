@@ -54,7 +54,7 @@ const QUICK_PAGE_SIZE = 1000;
 
 const QUICK_MAX_PAGES = 2;
 
-const WRITE_BATCH_SIZE = 100;
+const WRITE_BATCH_SIZE = 25;
 
 const WRITE_CONCURRENCY = 3;
 
