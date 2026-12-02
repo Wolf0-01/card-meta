@@ -130,7 +130,7 @@ export default function GuideCardPicker({
 
           page: "1",
 
-          format: "speed",
+          
         });
 
         const response = await fetch(
@@ -257,7 +257,7 @@ export default function GuideCardPicker({
           onChange={(event) =>
             setSearch(event.target.value)
           }
-          placeholder="Search a card for this section..."
+          placeholder="Search Speed or Rush cards for this section..."
           aria-label="Search a card for this section"
           className="
             h-9
@@ -480,3 +480,4 @@ export default function GuideCardPicker({
     </div>
   );
 }
+
