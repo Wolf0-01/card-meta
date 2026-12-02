@@ -123,41 +123,7 @@ export default function GuideCardPicker({
       setError(null);
 
       try {
-        const params = new URLSearchParams({
-          search: debouncedSearch,
-
-          limit: String(CARD_PAGE_SIZE),
-
-          page: "1",
-
-          
-        });
-
-        const response = await fetch(
-          `/api/cards?${params.toString()}`,
-          {
-            signal: controller.signal,
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error(
-            "Could not load the cards."
-          );
-        }
-
-        const data =
-          (await response.json()) as CardsApiResponse;
-
-        if (controller.signal.aborted) {
-          return;
-        }
-
-        setResults(
-          Array.isArray(data.cards)
-            ? data.cards
-            : []
-        );
+        const [speedRes, rushRes] = await Promise.all([fetch(`/api/cards?search=${encodeURIComponent(debouncedSearch)}&limit=8&page=1&format=speed`, { signal: controller.signal }), fetch(`/api/cards?search=${encodeURIComponent(debouncedSearch)}&limit=8&page=1&format=rush`, { signal: controller.signal })]); if (!speedRes.ok && !rushRes.ok) throw new Error("Could not load the cards."); const [speedData, rushData] = await Promise.all([speedRes.ok ? speedRes.json() : { cards: [] }, rushRes.ok ? rushRes.json() : { cards: [] }]); if (controller.signal.aborted) return; setResults([...(Array.isArray(speedData.cards) ? speedData.cards : []), ...(Array.isArray(rushData.cards) ? rushData.cards : [])]);
       } catch (loadError) {
         if (controller.signal.aborted) {
           return;
@@ -480,4 +446,5 @@ export default function GuideCardPicker({
     </div>
   );
 }
+
 
