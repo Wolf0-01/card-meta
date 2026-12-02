@@ -195,6 +195,10 @@ export default async function CardDetailPage({
 
               format: card.format,
 
+              ...(card.format === "speed"
+                ? { isReleased: true }
+                : {}),
+
               NOT: {
                 id: card.id,
               },
@@ -398,6 +402,22 @@ export default async function CardDetailPage({
         >
           {card.name}
         </h1>
+
+        {!card.isReleased && (
+          <p
+            className="
+              -mt-4
+              text-center
+              text-[10px]
+              font-black
+              uppercase
+              tracking-[0.18em]
+              text-amber-300
+            "
+          >
+            Not released in Duel Links
+          </p>
+        )}
 
         <article
           className="
@@ -724,40 +744,28 @@ export default async function CardDetailPage({
                       gap-1.5
                     "
                   >
-                    {card.obtain.map((entry, index) => (
-                      <li
-                        key={`${entry.type ?? "set"}-${entry.name}-${index}`}
-                        className="max-w-full"
-                      >
-                        <Link
-                          href={`/articles/sets/${slugifySetName(entry.name)}`}
-                          title={`View the cards in ${entry.name}`}
-                          className="
-                            group
-                            inline-flex
-                            max-w-full
-                            items-center
-                            gap-1.5
-                            rounded-md
-                            border
-                            border-slate-700/60
-                            bg-[#0B132B]
-                            px-2
-                            py-1
-                            text-[11px]
-                            font-semibold
-                            text-slate-200
-                            transition-colors
-                            hover:border-blue-400/70
-                            hover:bg-blue-500/10
-                            hover:text-white
-                          "
-                        >
+                    {card.obtain.map((entry, index) => {
+                      const isSet =
+                        entry.category === "sets";
+
+                      const badge =
+                        entry.subSource ??
+                        (entry.type
+                          ? formatSetType(entry.type)
+                          : entry.category === "characters"
+                            ? "Character"
+                            : entry.category ===
+                                "otherSources"
+                              ? "Other source"
+                              : null);
+
+                      const chipContent = (
+                        <>
                           <span className="truncate">
                             {entry.name}
                           </span>
 
-                          {entry.type && (
+                          {badge && (
                             <span
                               className="
                                 shrink-0
@@ -770,13 +778,71 @@ export default async function CardDetailPage({
                                 group-hover:text-blue-200
                               "
                             >
-                              {formatSetType(entry.type)}
+                              {badge}
                             </span>
                           )}
 
-                        </Link>
-                      </li>
-                    ))}
+                          {entry.amount !== null &&
+                            entry.amount > 0 && (
+                            <span
+                              className="
+                                shrink-0
+                                rounded bg-slate-700/70
+                                px-1
+                                text-[8px]
+                                font-black
+                                tabular-nums
+                                text-slate-300
+                              "
+                            >
+                              ×{entry.amount}
+                            </span>
+                          )}
+                        </>
+                      );
+
+                      const chipClasses = `
+                        group
+                        inline-flex
+                        max-w-full
+                        items-center
+                        gap-1.5
+                        rounded-md
+                        border
+                        border-slate-700/60
+                        bg-[#0B132B]
+                        px-2
+                        py-1
+                        text-[11px]
+                        font-semibold
+                        text-slate-200
+                        transition-colors
+                        hover:border-blue-400/70
+                        hover:bg-blue-500/10
+                        hover:text-white
+                      `;
+
+                      return (
+                        <li
+                          key={`${entry.category ?? "source"}-${entry.type ?? "type"}-${entry.name}-${index}`}
+                          className="max-w-full"
+                        >
+                          {isSet ? (
+                            <Link
+                              href={`/articles/sets/${slugifySetName(entry.name)}`}
+                              title={`View the cards in ${entry.name}`}
+                              className={chipClasses}
+                            >
+                              {chipContent}
+                            </Link>
+                          ) : (
+                            <span className={chipClasses}>
+                              {chipContent}
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : (
                   <p
@@ -828,9 +894,11 @@ export default async function CardDetailPage({
 
                   <span className="inline-flex items-center gap-1.5">
                     <CalendarDays className="h-3.5 w-3.5 text-amber-300" />
-                    {DATE_FORMATTER.format(
-                      card.createdAt
-                    )}
+                    {card.releasedAt
+                      ? `Released ${DATE_FORMATTER.format(
+                          card.releasedAt
+                        )}`
+                      : "Unknown release date"}
                   </span>
                 </div>
               </div>

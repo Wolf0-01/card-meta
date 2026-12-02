@@ -54,6 +54,8 @@ interface DlmObtain {
 
   type?: unknown;
 
+  subSource?: unknown;
+
   source?: DlmObtainSource | null;
 }
 
@@ -272,13 +274,34 @@ function normalizeObtain(
       continue;
     }
 
-    const type =
+    const rawType =
       source &&
       typeof source.type === "string"
         ? source.type.trim() || null
-        : typeof record.type === "string"
-          ? record.type.trim() || null
-          : null;
+        : null;
+
+    const rawCategory =
+      typeof record.type === "string"
+        ? record.type.trim() || null
+        : null;
+
+    const category =
+      rawCategory &&
+      (rawCategory === "characters" ||
+        rawCategory === "sets" ||
+        rawCategory === "otherSources")
+        ? rawCategory
+        : null;
+
+    const type =
+      rawType && rawType !== category
+        ? rawType
+        : null;
+
+    const subSource =
+      typeof record.subSource === "string"
+        ? record.subSource.trim() || null
+        : null;
 
     const amount =
       typeof record.amount === "number" &&
@@ -286,7 +309,12 @@ function normalizeObtain(
         ? record.amount
         : null;
 
-    const key = `${name.toLowerCase()}\u0000${type ?? ""}`;
+    const key = [
+      name.toLowerCase(),
+      type ?? "",
+      category ?? "",
+      subSource ?? "",
+    ].join("\u0000");
 
     if (entries.has(key)) {
       continue;
@@ -296,6 +324,10 @@ function normalizeObtain(
       name,
 
       type,
+
+      category,
+
+      subSource,
 
       amount,
     });

@@ -24,7 +24,22 @@ export type LinkMarker =
 export interface CardObtainEntry {
   name: string;
 
+  /**
+   * Tipo real de la fuente: Main Box, Mini Box,
+   * Structure Deck EX, Selection Box, etc.
+   */
   type: string | null;
+
+  /**
+   * Categoría de DLM: characters, sets u otherSources.
+   */
+  category: string | null;
+
+  /**
+   * Detalle de la fuente para personajes: Drop, Starter
+   * Deck, Character Deck, etc.
+   */
+  subSource: string | null;
 
   amount: number | null;
 }
@@ -93,6 +108,12 @@ export interface Card {
    * como un arreglo tipado.
    */
   linkMarkers: LinkMarker[] | null;
+
+  /** Fecha original de lanzamiento en Duel Links. */
+  releasedAt: Date | null;
+
+  /** `false` para cartas base que nunca se lanzaron. */
+  isReleased: boolean;
 
   createdAt: Date;
 

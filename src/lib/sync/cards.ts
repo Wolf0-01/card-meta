@@ -97,6 +97,10 @@ export interface SyncDlmCatalogResult {
   unchanged: number;
 
   skippedConflicts: number;
+
+  altArts: number;
+
+  unreleased: number;
 }
 
 export interface SyncSpeedAltArtsOptions {
@@ -201,6 +205,10 @@ interface NormalizedCard {
     | typeof Prisma.DbNull;
 
   alternateArt: boolean;
+
+  releasedAt: Date | null;
+
+  isReleased: boolean;
 }
 
 interface ExistingCard {
@@ -243,6 +251,10 @@ interface ExistingCard {
   linkMarkers: Prisma.JsonValue;
 
   image: string | null;
+
+  releasedAt: Date | null;
+
+  isReleased: boolean;
 }
 
 interface DlmAltArtCard {
@@ -541,6 +553,12 @@ function mapCardType(
   };
 }
 
+const OBTAIN_CATEGORIES = new Set([
+  "characters",
+  "sets",
+  "otherSources",
+]);
+
 function mapObtain(
   value: unknown
 ): Prisma.InputJsonValue {
@@ -548,9 +566,13 @@ function mapObtain(
     return [];
   }
 
-  const entries = value.flatMap((item) => {
+  const seen = new Set<string>();
+
+  const entries: Prisma.InputJsonValue[] = [];
+
+  for (const item of value) {
     if (!item || typeof item !== "object") {
-      return [];
+      continue;
     }
 
     const record = item as Record<
@@ -561,7 +583,7 @@ function mapObtain(
     const source = record.source;
 
     if (!source || typeof source !== "object") {
-      return [];
+      continue;
     }
 
     const sourceRecord = source as Record<
@@ -574,25 +596,69 @@ function mapObtain(
     );
 
     if (!name) {
-      return [];
+      continue;
     }
 
-    return [
-      {
-        name,
+    /*
+     * `source.type` identifica la fuente real (Main Box,
+     * Structure Deck EX, Selection Box…). El `type` de la
+     * entrada solo indica la categoría (characters, sets,
+     * otherSources), así que se guardan ambos por separado.
+     */
+    const sourceType = toStringOrNull(
+      sourceRecord.type
+    );
 
-        type:
-          typeof record.type === "string"
-            ? record.type
-            : null,
+    const rawCategory =
+      toStringOrNull(record.type);
 
-        amount:
-          typeof record.amount === "number"
-            ? record.amount
-            : null,
-      },
-    ];
-  });
+    const category =
+      rawCategory &&
+      OBTAIN_CATEGORIES.has(rawCategory)
+        ? rawCategory
+        : null;
+
+    const type =
+      sourceType &&
+      sourceType !== category
+        ? sourceType
+        : null;
+
+    const subSource =
+      toStringOrNull(record.subSource);
+
+    const amount =
+      typeof record.amount === "number" &&
+      Number.isFinite(record.amount)
+        ? record.amount
+        : null;
+
+    const key = [
+      name,
+      type ?? "",
+      category ?? "",
+      subSource ?? "",
+      amount ?? "",
+    ].join("::");
+
+    if (seen.has(key)) {
+      continue;
+    }
+
+    seen.add(key);
+
+    entries.push({
+      name,
+
+      type,
+
+      category,
+
+      subSource,
+
+      amount,
+    });
+  }
 
   return entries as Prisma.InputJsonValue;
 }
@@ -690,6 +756,12 @@ function normalizeCard(
     ),
 
     alternateArt: card.alternateArt === true,
+
+    releasedAt: parseReleaseDate(
+      card.release
+    ),
+
+    isReleased: true,
   };
 }
 
@@ -727,6 +799,11 @@ function selectRepresentatives(
     DlmCard
   >();
 
+  const releaseByKey = new Map<
+    string,
+    number
+  >();
+
   for (const card of cards) {
     const name = toStringOrNull(card.name);
 
@@ -740,6 +817,22 @@ function selectRepresentatives(
       continue;
     }
 
+    const release = getReleaseTime(
+      card.release
+    );
+
+    if (release !== null) {
+      const currentRelease =
+        releaseByKey.get(key);
+
+      if (
+        currentRelease === undefined ||
+        release < currentRelease
+      ) {
+        releaseByKey.set(key, release);
+      }
+    }
+
     const current = byName.get(key);
 
     if (
@@ -750,12 +843,184 @@ function selectRepresentatives(
     }
   }
 
-  return [...byName.values()]
-    .map(normalizeCard)
-    .filter(
-      (card): card is NormalizedCard =>
-        card !== null
+  return [...byName.entries()].flatMap(
+    ([key, card]) => {
+      const normalized = normalizeCard(card);
+
+      if (!normalized) {
+        return [];
+      }
+
+      /*
+       * La fecha de la fila representativa puede faltar, pero
+       * otra variante (por ejemplo un arte alternativo) sí
+       * conserva la fecha original. Se usa la más antigua.
+       */
+      const release = releaseByKey.get(key);
+
+      if (release !== undefined) {
+        normalized.releasedAt = new Date(
+          release
+        );
+      }
+
+      return [normalized];
+    }
+  );
+}
+
+/**
+ * Una fila de DLM pertenece a una carta realmente lanzada
+ * cuando no es Rush y conserva al menos uno de los datos
+ * oficiales de lanzamiento. Las filas del catálogo base de
+ * YGOPRODeck no cumplen esta condición.
+ */
+function isReleasedSpeedRow(
+  card: DlmCard
+): boolean {
+  if (card.rush === true) {
+    return false;
+  }
+
+  return (
+    Boolean(toStringOrNull(card.release)) ||
+    Boolean(toStringOrNull(card.rarity)) ||
+    (Array.isArray(card.obtain) &&
+      card.obtain.length > 0)
+  );
+}
+
+/**
+ * Descarta cualquier nombre Speed que no tenga al menos una
+ * fila con datos oficiales. Así el sync nunca vuelve a
+ * insertar cartas base que no existen en Duel Links.
+ */
+function filterReleasedSpeedRows(
+  rows: DlmCard[]
+): DlmCard[] {
+  const releasedNames = new Set<string>();
+
+  for (const row of rows) {
+    if (row.rush === true) {
+      continue;
+    }
+
+    const name = toStringOrNull(row.name);
+
+    if (!name) {
+      continue;
+    }
+
+    const key = normalizeName(name);
+
+    if (key && isReleasedSpeedRow(row)) {
+      releasedNames.add(key);
+    }
+  }
+
+  return rows.filter((row) => {
+    if (row.rush === true) {
+      return false;
+    }
+
+    const name = toStringOrNull(row.name);
+
+    if (!name) {
+      return false;
+    }
+
+    return releasedNames.has(
+      normalizeName(name)
     );
+  });
+}
+
+function toSpeedEntry(
+  row: DlmCard
+): SpeedEntry | null {
+  const dlmId = getString(row._id);
+
+  const name = getString(row.name);
+
+  if (!dlmId || !name) {
+    return null;
+  }
+
+  const nameKey = normalizeName(name);
+
+  if (!nameKey) {
+    return null;
+  }
+
+  return {
+    dlmId,
+
+    konamiId: getString(row.konamiID),
+
+    name,
+
+    nameKey,
+
+    alternateArt:
+      row.alternateArt === true,
+
+    release: getString(row.release),
+
+    rarity: getString(row.rarity),
+
+    type: getString(row.type),
+  };
+}
+
+/**
+ * Agrupa todas las filas Speed de un nombre real (incluidos
+ * sus artes alternativos) para poder sincronizar `CardAltArt`
+ * dentro del mismo proceso que el catálogo.
+ */
+function buildReleasedSpeedEntries(
+  rows: DlmCard[]
+): Map<string, SpeedEntry[]> {
+  const groups = new Map<
+    string,
+    { rows: DlmCard[]; entries: SpeedEntry[] }
+  >();
+
+  for (const row of rows) {
+    if (row.rush === true) {
+      continue;
+    }
+
+    const entry = toSpeedEntry(row);
+
+    if (!entry) {
+      continue;
+    }
+
+    const group = groups.get(entry.nameKey);
+
+    if (group) {
+      group.rows.push(row);
+      group.entries.push(entry);
+    } else {
+      groups.set(entry.nameKey, {
+        rows: [row],
+        entries: [entry],
+      });
+    }
+  }
+
+  const released = new Map<
+    string,
+    SpeedEntry[]
+  >();
+
+  for (const [key, group] of groups) {
+    if (group.rows.some(isReleasedSpeedRow)) {
+      released.set(key, group.entries);
+    }
+  }
+
+  return released;
 }
 
 async function loadCatalog(
@@ -815,12 +1080,18 @@ async function loadCatalog(
     }
   }
 
+  const speedOnlyRows = speedRows.filter(
+    (row) => row.rush !== true
+  );
+
   return {
     speed: selectRepresentatives(
-      speedRows.filter((row) => row.rush !== true)
+      filterReleasedSpeedRows(speedOnlyRows)
     ),
 
     rush: selectRepresentatives(rushRows),
+
+    speedRows: speedOnlyRows,
   };
 }
 
@@ -834,6 +1105,16 @@ function getReleaseTime(
   const time = Date.parse(value);
 
   return Number.isNaN(time) ? null : time;
+}
+
+function parseReleaseDate(
+  value: unknown
+): Date | null {
+  const time = getReleaseTime(value);
+
+  return time === null
+    ? null
+    : new Date(time);
 }
 
 /**
@@ -905,12 +1186,18 @@ async function loadQuickCatalog(
       loadRecentRows("rush=true&", "Rush", log),
     ]);
 
+  const speedOnlyRows = speedRows.filter(
+    (row) => row.rush !== true
+  );
+
   return {
     speed: selectRepresentatives(
-      speedRows.filter((row) => row.rush !== true)
+      filterReleasedSpeedRows(speedOnlyRows)
     ),
 
     rush: selectRepresentatives(rushRows),
+
+    speedRows: speedOnlyRows,
   };
 }
 
@@ -1004,6 +1291,10 @@ function desiredFields(
     linkMarkers: card.linkMarkers,
 
     image: card.image,
+
+    releasedAt: card.releasedAt,
+
+    isReleased: card.isReleased,
   };
 }
 
@@ -1016,6 +1307,13 @@ function fieldsChanged(
   ) as (keyof typeof desired)[];
 
   return keys.some((key) => {
+    if (key === "releasedAt") {
+      return (
+        (existing[key]?.getTime() ?? null) !==
+        (desired[key]?.getTime() ?? null)
+      );
+    }
+
     if (key === "obtain") {
       return !jsonEqual(
         existing[key],
@@ -1102,10 +1400,17 @@ export async function syncDlmCatalog(
       : "🃏 Sincronizando catálogo completo de Duel Links Meta…"
   );
 
-  const { speed, rush } =
+  const { speed, rush, speedRows } =
     mode === "quick"
       ? await loadQuickCatalog(log)
       : await loadCatalog(log);
+
+  /*
+   * Se conservan todas las filas Speed (no solo la
+   * representativa) para restaurar los artes alternativos.
+   */
+  const speedEntriesByName =
+    buildReleasedSpeedEntries(speedRows);
 
   log("");
 
@@ -1154,6 +1459,10 @@ export async function syncDlmCatalog(
       linkMarkers: true,
 
       image: true,
+
+      releasedAt: true,
+
+      isReleased: true,
     },
   })) as ExistingCard[];
 
@@ -1257,6 +1566,17 @@ export async function syncDlmCatalog(
       ygoproId
     );
 
+    /*
+     * Si DLM no publica fecha para la fila elegida, se
+     * conserva la que ya tuviera la carta en la base.
+     */
+    if (
+      desired.releasedAt === null &&
+      existing?.releasedAt
+    ) {
+      desired.releasedAt = existing.releasedAt;
+    }
+
     if (existing) {
       if (fieldsChanged(existing, desired)) {
         updates.push({
@@ -1317,12 +1637,68 @@ export async function syncDlmCatalog(
     planCard(card, "rush");
   }
 
+  /*
+   * Solo el modo completo conoce todo el catálogo histórico.
+   * En ese modo se ocultan las filas Speed que no existen en
+   * DLM; en modo rápido nunca se marcan cartas como no
+   * lanzadas para no ocultar histórico por una ventana corta.
+   */
+  const realSpeedNames =
+    mode === "full"
+      ? new Set(speedEntriesByName.keys())
+      : null;
+
+  const unreleasedIds =
+    realSpeedNames === null
+      ? []
+      : cards
+          .filter(
+            (card) =>
+              card.format === "speed" &&
+              card.isReleased &&
+              !realSpeedNames.has(
+                normalizeName(card.name)
+              )
+          )
+          .map((card) => card.id);
+
+  const existingSpeedNames = new Set(
+    cards
+      .filter((card) => card.format === "speed")
+      .map((card) => normalizeName(card.name))
+  );
+
+  const createdSpeedNames = new Set(
+    creates
+      .filter((card) => card.format === "speed")
+      .map((card) =>
+        normalizeName(String(card.name))
+      )
+  );
+
+  const plannedAltArts = [
+    ...speedEntriesByName.entries(),
+  ].reduce((total, [key, entries]) => {
+    if (
+      !existingSpeedNames.has(key) &&
+      !createdSpeedNames.has(key)
+    ) {
+      return total;
+    }
+
+    return total + entries.length;
+  }, 0);
+
   log(
     `✏️  Actualizaciones: ${updates.length} · Sin cambios: ${unchanged}`
   );
 
   log(
     `➕ Cartas nuevas: ${creates.length} · Conflictos omitidos: ${skippedConflicts}`
+  );
+
+  log(
+    `🎨 Artes Speed: ${plannedAltArts} · Speed no lanzadas ocultas: ${unreleasedIds.length}`
   );
 
   const result: SyncDlmCatalogResult = {
@@ -1339,6 +1715,10 @@ export async function syncDlmCatalog(
     unchanged,
 
     skippedConflicts,
+
+    altArts: plannedAltArts,
+
+    unreleased: unreleasedIds.length,
   };
 
   if (dryRun) {
@@ -1379,6 +1759,138 @@ export async function syncDlmCatalog(
           skipDuplicates: true,
         })
     );
+  }
+
+  if (unreleasedIds.length > 0) {
+    log(
+      `💾 Ocultando ${unreleasedIds.length} cartas Speed no lanzadas...`
+    );
+
+    await runWriteBatches(
+      unreleasedIds,
+      (batch) =>
+        prisma.card.updateMany({
+          where: {
+            id: {
+              in: batch,
+            },
+          },
+
+          data: {
+            isReleased: false,
+          },
+        })
+    );
+  }
+
+  if (speedEntriesByName.size > 0) {
+    const speedCards =
+      await prisma.card.findMany({
+        where: {
+          format: "speed",
+        },
+
+        select: {
+          id: true,
+          name: true,
+        },
+      });
+
+    const cardIdByName = new Map(
+      speedCards.map((card) => [
+        normalizeName(card.name),
+        card.id,
+      ])
+    );
+
+    const baseDlmIdByKey = new Map(
+      speed.map((card) => [
+        card.nameKey,
+        card.dlmId,
+      ])
+    );
+
+    const altArtRows: {
+      cardId: number;
+      dlmId: string;
+      konamiId: string | null;
+      image: string;
+      isDefault: boolean;
+    }[] = [];
+
+    for (const [
+      key,
+      entries,
+    ] of speedEntriesByName) {
+      const cardId = cardIdByName.get(key);
+
+      if (!cardId) {
+        continue;
+      }
+
+      const baseDlmId =
+        baseDlmIdByKey.get(key);
+
+      const ordered = sortEntries(entries);
+
+      const base =
+        ordered.find(
+          (entry) =>
+            entry.dlmId === baseDlmId
+        ) ??
+        ordered.find(
+          (entry) => !entry.alternateArt
+        ) ??
+        ordered[0];
+
+      for (const entry of ordered) {
+        altArtRows.push({
+          cardId,
+
+          dlmId: entry.dlmId,
+
+          konamiId: entry.konamiId,
+
+          image: buildImageUrl(entry.dlmId),
+
+          isDefault:
+            entry.dlmId === base?.dlmId,
+        });
+      }
+    }
+
+    if (altArtRows.length > 0) {
+      log(
+        `💾 Sincronizando ${altArtRows.length} artes Speed en lotes de ${WRITE_BATCH_SIZE}...`
+      );
+
+      await runWriteBatches(
+        altArtRows,
+        (batch) =>
+          prisma.$transaction(
+            batch.map((row) =>
+              prisma.cardAltArt.upsert({
+                where: {
+                  dlmId: row.dlmId,
+                },
+
+                create: row,
+
+                update: {
+                  cardId: row.cardId,
+                  konamiId: row.konamiId,
+                  image: row.image,
+                  isDefault: row.isDefault,
+                },
+              })
+            )
+          )
+      );
+
+      result.altArts = altArtRows.length;
+    } else {
+      result.altArts = 0;
+    }
   }
 
   const [total, byFormat] = await Promise.all([

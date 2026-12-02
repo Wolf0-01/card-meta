@@ -49,13 +49,47 @@ function normalizeObtain(
       continue;
     }
 
+    const rawType =
+      typeof record.type === "string"
+        ? record.type.trim()
+        : "";
+
+    const rawCategory =
+      typeof record.category === "string"
+        ? record.category.trim()
+        : "";
+
+    const rawSubSource =
+      typeof record.subSource === "string"
+        ? record.subSource.trim()
+        : "";
+
+    /*
+     * Compatibilidad con filas antiguas, donde `type`
+     * guardaba la categoría (characters/sets/otherSources)
+     * en lugar del tipo real de la fuente.
+     */
+    const category =
+      rawCategory ||
+      (rawType === "characters" ||
+      rawType === "sets" ||
+      rawType === "otherSources"
+        ? rawType
+        : "");
+
     entries.push({
       name,
 
       type:
-        typeof record.type === "string"
-          ? record.type
+        rawType &&
+        rawType !== category
+          ? rawType
           : null,
+
+      category: category || null,
+
+      subSource:
+        rawSubSource || null,
 
       amount:
         typeof record.amount === "number"

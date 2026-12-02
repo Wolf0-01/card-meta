@@ -18,6 +18,11 @@ export async function GET(
       searchParams.get("includeAltArts") ===
       "true";
 
+    const includeUnreleased =
+      searchParams.get(
+        "includeUnreleased"
+      ) === "true";
+
     const limit = Math.min(
       Math.max(
         Number(
@@ -145,6 +150,7 @@ export async function GET(
         minDefense,
         maxDefense,
         includeAltArts,
+        includeUnreleased,
         sort,
         direction,
         page,

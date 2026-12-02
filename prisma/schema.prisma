@@ -103,6 +103,20 @@ model Card {
 
   description String?
 
+  /**
+   * Fecha original de lanzamiento de la carta en Duel Links.
+   * Se conserva separada de `createdAt`, que solo indica
+   * cuándo se insertó la fila en este catálogo.
+   */
+  releasedAt DateTime?
+
+  /**
+   * `false` para cartas del catálogo base de YGOPRODeck que
+   * nunca se han lanzado en Duel Links. El buscador y el
+   * catálogo de Speed las excluyen por defecto.
+   */
+  isReleased Boolean @default(true)
+
   archetype String?
 
   race String?
@@ -127,6 +141,7 @@ model Card {
   @@index([name])
   @@index([type])
   @@index([format])
+  @@index([format, isReleased])
   @@index([banlistStatus])
 }
 

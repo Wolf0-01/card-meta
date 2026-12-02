@@ -57,6 +57,12 @@ export interface QueryOptions {
    */
   includeAltArts?: boolean;
 
+  /**
+   * Incluye cartas Speed que nunca se lanzaron en Duel Links
+   * (catálogo base de YGOPRODeck). Por defecto se ocultan.
+   */
+  includeUnreleased?: boolean;
+
   sort?: string;
   direction?: "asc" | "desc";
 
@@ -180,6 +186,7 @@ function buildWhere(
 
     rarity,
     archetype,
+    includeUnreleased,
   } = options;
 
   const where: Prisma.CardWhereInput = {};
@@ -229,6 +236,18 @@ function buildWhere(
     format?.trim().toLowerCase() === "rush"
       ? "rush"
       : "speed";
+
+  /*
+   * Las cartas base de YGOPRODeck que nunca se lanzaron en
+   * Duel Links solo aparecen si se piden explícitamente.
+   * Rush no se ve afectado porque su catálogo ya es oficial.
+   */
+  if (
+    where.format === "speed" &&
+    includeUnreleased !== true
+  ) {
+    where.isReleased = true;
+  }
 
   if (type) {
     where.type = {

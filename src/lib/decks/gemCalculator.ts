@@ -331,12 +331,38 @@ function parseObtain(
       continue;
     }
 
+    const rawType =
+      typeof record.type === "string"
+        ? record.type.trim()
+        : "";
+
+    const rawCategory =
+      typeof record.category === "string"
+        ? record.category.trim()
+        : "";
+
+    const category =
+      rawCategory ||
+      (rawType === "characters" ||
+      rawType === "sets" ||
+      rawType === "otherSources"
+        ? rawType
+        : null);
+
     entries.push({
       name,
 
       type:
-        typeof record.type === "string"
-          ? record.type.trim()
+        rawType &&
+        rawType !== category
+          ? rawType
+          : null,
+
+      category,
+
+      subSource:
+        typeof record.subSource === "string"
+          ? record.subSource.trim() || null
           : null,
 
       amount:
