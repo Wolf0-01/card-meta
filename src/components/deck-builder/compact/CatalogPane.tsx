@@ -389,9 +389,7 @@ export default function CatalogPane({
         const params = new URLSearchParams({
           limit: String(CARD_PAGE_SIZE),
 
-          page: String(page),
-
-          format,
+          page: String(page), format, sort: "popularity", direction: "desc",
         });
 
         if (debouncedSearch) {
@@ -1296,3 +1294,4 @@ export default function CatalogPane({
     </aside>
   );
 }
+
