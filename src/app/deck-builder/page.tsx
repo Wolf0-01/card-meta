@@ -1,3 +1,4 @@
+export const dynamic = "force-dynamic";
 import DeckBuilderContainer from "@/components/deck-builder/DeckBuilderContainer";
 import { getAllCards } from "@/lib/cards";
 
