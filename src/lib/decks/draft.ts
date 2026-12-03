@@ -108,9 +108,7 @@ export function getDefaultDraftZone(
   card: Pick<CardPreviewData, "type" | "frameType">,
   format: DuelFormat = "speed"
 ): DeckZone {
-  if (format === "rush") {
-    return "main";
-  }
+  if (format === "rush") { const t = `${card.type ?? ""} ${card.frameType ?? ""}`.toLowerCase(); return /fusion/.test(t) || (/ritual/.test(t) && !/spell/.test(t)) ? "extra" : "main"; }
 
   const text =
     `${card.type ?? ""} ${
@@ -174,9 +172,7 @@ export function getDraftAddIssue(
   noLimits = false
 ): string | null {
   const targetZone =
-    format === "rush"
-      ? "main"
-      : zone ?? getDefaultDraftZone(card, format);
+    zone ?? getDefaultDraftZone(card, format);
 
   const status = card.banlistStatus ?? null;
 
@@ -307,9 +303,7 @@ export function addDraftCard(
   noLimits = false
 ): DraftCard[] {
   const targetZone =
-    format === "rush"
-      ? "main"
-      : zone ?? getDefaultDraftZone(card);
+    zone ?? getDefaultDraftZone(card, format);
 
   if (
     getDraftAddIssue(
@@ -667,14 +661,7 @@ export function validateDraft(
     });
   }
 
-  if (format === "rush" && stats.extra > 0) {
-    issues.push({
-      path: "extra",
-
-      message:
-        "Rush Duel does not use an Extra Deck: move those cards to the Main Deck",
-    });
-  } else if (stats.extra > DECK_RULES.extraMax) {
+  if (stats.extra > DECK_RULES.extraMax) {
     issues.push({
       path: "extra",
 
@@ -704,3 +691,4 @@ export function validateDraft(
       stats.main >= DECK_RULES.mainMin,
   };
 }
+

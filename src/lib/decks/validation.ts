@@ -466,14 +466,7 @@ export function validateDeckCards(
     });
   }
 
-  if (format === "rush" && counts.extra > 0) {
-    issues.push({
-      path: "cards",
-
-      message:
-        "Rush Duel does not use an Extra Deck: all cards must be in the Main Deck",
-    });
-  } else if (counts.extra > DECK_RULES.extraMax) {
+  if (counts.extra > DECK_RULES.extraMax) {
     issues.push({
       path: "cards",
 
@@ -502,3 +495,4 @@ export function validateDeckCards(
 
   return counts;
 }
+

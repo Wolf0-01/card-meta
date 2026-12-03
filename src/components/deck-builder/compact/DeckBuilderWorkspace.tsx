@@ -1053,9 +1053,7 @@ export default function DeckBuilderWorkspace({
                   text-foreground-muted
                 "
               >
-                Rush Duel does not use Speed Skills
-                or an Extra Deck. The deck is built
-                only with the Main Deck.
+                Rush Duel does not use Speed Skills. Fusion and Ritual Monsters are placed in the Extra Deck.
               </p>
             )}
 
@@ -1079,9 +1077,7 @@ export default function DeckBuilderWorkspace({
               scrollable
             />
 
-            {draft.format !== "rush" && (
-              <DraftZone
-                zone="extra"
+            {true && (<DraftZone zone="extra"
                 cards={cardsByZone.extra}
                 total={draft.stats.extra}
                 limit={DECK_RULES.extraMax}
@@ -1157,3 +1153,4 @@ export default function DeckBuilderWorkspace({
     </div>
   );
 }
+

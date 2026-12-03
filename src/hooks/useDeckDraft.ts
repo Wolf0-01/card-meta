@@ -438,11 +438,7 @@ export default function useDeckDraft({
        * Al cambiar de formato se retiran esas cartas y la
        * skill para que el borrador quede válido.
        */
-      setCards((current) =>
-        current.filter(
-          (card) => card.zone === "main"
-        )
-      );
+      
 
       setSkill("");
     }
@@ -542,3 +538,4 @@ export default function useDeckDraft({
     replaceCards,
   };
 }
+

@@ -1132,11 +1132,7 @@ export default function CatalogPane({
                     onClick={() =>
                       onAddCard(
                         card,
-                        format === "rush"
-                          ? "main"
-                          : getDefaultDraftZone(
-                              card
-                            )
+                        getDefaultDraftZone(card, format)
                       )
                     }
                   />
@@ -1294,4 +1290,5 @@ export default function CatalogPane({
     </aside>
   );
 }
+
 
