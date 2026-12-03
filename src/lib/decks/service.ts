@@ -751,9 +751,7 @@ export async function createUserDeck(
   );
 
   const skill =
-    format === "rush"
-      ? null
-      : input.skill?.trim() || null;
+    input.skill?.trim() || null;
 
   /*
    * El nombre de duelista es una etiqueta editorial: solo
@@ -937,11 +935,7 @@ export async function updateUserDeck(
       : existing.description;
 
   const skill =
-    format === "rush"
-      ? null
-      : patch.skill !== undefined
-        ? patch.skill?.trim() || null
-        : existing.skill;
+    patch.skill !== undefined ? patch.skill?.trim() || null : existing.skill;
 
   /*
    * Un USER no puede cambiar la etiqueta de duelista; si
@@ -1319,3 +1313,4 @@ export async function setDeckResultVerification(
 
   return mapUserDeck(updated);
 }
+

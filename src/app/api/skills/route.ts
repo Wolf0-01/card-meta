@@ -42,11 +42,13 @@ export async function GET(request: Request) {
     });
   }
 
-  const result = querySkills({
+  const result = await querySkills({
     search: searchParams.get("search") ?? undefined,
 
     character:
       searchParams.get("character") ?? undefined,
+
+    format: searchParams.get("format") ?? undefined,
 
     page: toNumber(searchParams.get("page")),
 

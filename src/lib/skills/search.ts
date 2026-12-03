@@ -1,7 +1,10 @@
 import { SKILLS } from "@/data/skills";
 
+import { prisma } from "@/lib/prisma";
+
 import type {
   Skill,
+  SkillCategory,
   SkillSearchResult,
 } from "@/types/skill";
 
@@ -15,6 +18,33 @@ function normalize(value: string) {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+}
+
+function inferCategory(
+  name: string,
+  description: string
+): SkillCategory {
+  const text = `${name} ${description}`.toLowerCase();
+
+  if (text.includes("fusion") || text.includes("polymerization")) {
+    return "fusion";
+  }
+  if (text.includes("field spell") || text.includes("field zone")) {
+    return "campo";
+  }
+  if (text.includes("atk") || text.includes("def")) {
+    return "ataque";
+  }
+  if (text.includes("draw") || text.includes("add 1")) {
+    return "robo";
+  }
+  if (text.includes("life points") || text.includes("lp")) {
+    return "recuperacion";
+  }
+  if (text.includes("summon") || text.includes("play 1")) {
+    return "invocacion";
+  }
+  return "especial";
 }
 
 export function getSkillCharacters(): string[] {
@@ -45,23 +75,138 @@ interface QuerySkillsOptions {
 
   character?: string;
 
+  format?: string;
+
   page?: number;
 
   limit?: number;
 }
 
-export function querySkills({
+export async function querySkills({
   search,
   character,
+  format,
   page = 1,
   limit = DEFAULT_LIMIT,
-}: QuerySkillsOptions = {}): SkillSearchResult {
-  const term = normalize(search ?? "");
+}: QuerySkillsOptions = {}): Promise<SkillSearchResult> {
+  const normalizedFormat =
+    format?.trim().toLowerCase() === "rush"
+      ? "rush"
+      : format?.trim().toLowerCase() === "speed"
+        ? "speed"
+        : undefined;
 
-  const selectedCharacter = normalize(
-    character ?? ""
+  const safeLimit = Math.min(
+    Math.max(Math.floor(limit), 1),
+    MAX_LIMIT
   );
 
+  const trimmedSearch = search?.trim() ?? "";
+  const trimmedCharacter = character?.trim() ?? "";
+
+  try {
+    const dbCount = await prisma.skillMeta.count({
+      where: normalizedFormat
+        ? { format: normalizedFormat }
+        : undefined,
+    });
+
+    if (dbCount > 0) {
+      const where = {
+        ...(normalizedFormat
+          ? { format: normalizedFormat }
+          : {}),
+        ...(trimmedCharacter
+          ? { characters: { has: trimmedCharacter } }
+          : {}),
+        ...(trimmedSearch
+          ? {
+              OR: [
+                {
+                  name: {
+                    contains: trimmedSearch,
+                    mode: "insensitive" as const,
+                  },
+                },
+                {
+                  description: {
+                    contains: trimmedSearch,
+                    mode: "insensitive" as const,
+                  },
+                },
+                {
+                  characters: {
+                    has: trimmedSearch,
+                  },
+                },
+              ],
+            }
+          : {}),
+      };
+
+      const [total, rows, charRows] =
+        await Promise.all([
+          prisma.skillMeta.count({ where }),
+          prisma.skillMeta.findMany({
+            where,
+            orderBy: { name: "asc" },
+            skip:
+              (Math.max(Math.floor(page), 1) - 1) *
+              safeLimit,
+            take: safeLimit,
+          }),
+          prisma.skillMeta.findMany({
+            where: normalizedFormat
+              ? { format: normalizedFormat }
+              : undefined,
+            select: { characters: true },
+          }),
+        ]);
+
+      const pages = Math.max(
+        1,
+        Math.ceil(total / safeLimit)
+      );
+
+      const safePage = Math.min(
+        Math.max(Math.floor(page), 1),
+        pages
+      );
+
+      const characters = [
+        ...new Set(
+          charRows.flatMap((r) => r.characters)
+        ),
+      ].sort((a, b) => a.localeCompare(b));
+
+      const skills: Skill[] = rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        character:
+          row.characters[0] ?? "Archive Skill",
+        category: inferCategory(
+          row.name,
+          row.description
+        ),
+        description: row.description,
+      }));
+
+      return {
+        skills,
+        total,
+        page: safePage,
+        pages,
+        characters,
+      };
+    }
+  } catch {
+    // Fallback al catálogo local si aún no hay tabla sincronizada
+  }
+
+  const term = normalize(trimmedSearch);
+  const selectedCharacter = normalize(
+    trimmedCharacter
+  );
   const characters = getSkillCharacters();
 
   const filtered = SKILLS.filter((skill) => {
@@ -82,32 +227,19 @@ export function querySkills({
     ).includes(term);
   });
 
-  const safeLimit = Math.min(
-    Math.max(Math.floor(limit), 1),
-    MAX_LIMIT
-  );
-
   const total = filtered.length;
-
   const pages = Math.max(
     1,
     Math.ceil(total / safeLimit)
   );
-
   const safePage = Math.min(
     Math.max(Math.floor(page), 1),
     pages
   );
-
   const start = (safePage - 1) * safeLimit;
 
-  const skills: Skill[] = filtered.slice(
-    start,
-    start + safeLimit
-  );
-
   return {
-    skills,
+    skills: filtered.slice(start, start + safeLimit),
     total,
     page: safePage,
     pages,

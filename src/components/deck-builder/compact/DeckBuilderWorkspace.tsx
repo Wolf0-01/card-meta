@@ -328,9 +328,7 @@ export default function DeckBuilderWorkspace({
               null,
 
             skill:
-              draft.format === "rush"
-                ? null
-                : draft.skill.trim() || null,
+              draft.skill.trim() || null,
 
             archetypeName:
               draft.archetype.trim() || null,
@@ -957,7 +955,6 @@ export default function DeckBuilderWorkspace({
                 )}
             </div>
 
-            {draft.format !== "rush" && (
             <SkillHoverCard
               skillName={draft.skill}
               cards={cardsByZone.main}
@@ -1037,7 +1034,6 @@ export default function DeckBuilderWorkspace({
                 {draft.stats.main} cards
               </span>
             </SkillHoverCard>
-            )}
 
             {draft.format === "rush" && (
               <p
@@ -1153,4 +1149,5 @@ export default function DeckBuilderWorkspace({
     </div>
   );
 }
+
 

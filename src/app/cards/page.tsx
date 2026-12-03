@@ -139,7 +139,7 @@ export default async function CardsPage({
 
   const skillsResult =
     activeTab === "skills"
-      ? querySkills({
+      ? await querySkills({
           search: params.search,
 
           character: params.character,
@@ -395,3 +395,4 @@ export default async function CardsPage({
     </CatalogDialog>
   );
 }
+

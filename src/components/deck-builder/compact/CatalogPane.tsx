@@ -342,9 +342,7 @@ export default function CatalogPane({
 
     setPage(1);
 
-    if (format === "rush" && tab === "skills") {
-      setTab("cards");
-    }
+    
   }
 
   useEffect(() => {
@@ -512,9 +510,7 @@ export default function CatalogPane({
 
       try {
         const params = new URLSearchParams({
-          limit: String(SKILL_PAGE_SIZE),
-
-          page: String(skillPage),
+          limit: String(SKILL_PAGE_SIZE), page: String(skillPage), format,
         });
 
         if (debouncedSkillSearch) {
@@ -693,9 +689,7 @@ export default function CatalogPane({
             bg-surface
             p-1
             ${
-              format === "rush"
-                ? "grid-cols-1"
-                : "grid-cols-2"
+              "grid-cols-2"
             }
           `}
         >
@@ -714,8 +708,7 @@ export default function CatalogPane({
             Cards
           </button>
 
-          {format !== "rush" && (
-            <button
+          <button
               type="button"
               onClick={() => setTab("skills")}
               className={`
@@ -729,7 +722,6 @@ export default function CatalogPane({
             >
               Skills
             </button>
-          )}
         </div>
 
         {isCardsTab ? (
@@ -1290,5 +1282,6 @@ export default function CatalogPane({
     </aside>
   );
 }
+
 
 
