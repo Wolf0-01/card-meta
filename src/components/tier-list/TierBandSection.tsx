@@ -86,25 +86,7 @@ export default function TierBandSection({
             {meta.label}
           </h2>
 
-          <span
-            className={`
-              rounded-md
-              border
-              px-1.5
-              py-0.5
-              text-[8px]
-              font-black
-              uppercase
-              tracking-[0.12em]
-              tabular-nums
-              ${meta.badge}
-            `}
-          >
-            {band.archetypes.length}{" "}
-            {band.archetypes.length === 1
-              ? "archetype"
-              : "archetypes"}
-          </span>
+          
 
           <p
             className="
@@ -154,3 +136,4 @@ export default function TierBandSection({
     </section>
   );
 }
+

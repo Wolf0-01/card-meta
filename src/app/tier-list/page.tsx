@@ -257,7 +257,7 @@ export default async function TierListPage({
             </div>
           </div>
 
-          <section
+          {canManageGuides(user) && (<section
             aria-label="Tier List methodology"
             className="
               rounded-xl
@@ -347,7 +347,7 @@ export default async function TierListPage({
                 />
               </div>
             </div>
-          </section>
+          </section>)}
         </header>
 
         {canManageGuides(user) && (
@@ -473,3 +473,4 @@ export default async function TierListPage({
     </main>
   );
 }
+

@@ -2,13 +2,7 @@ import Image from "next/image";
 
 import Link from "next/link";
 
-import {
-  ArrowUpRight,
-  Layers,
-  Library,
-} from "lucide-react";
-
-import { formatNumber } from "@/lib/format";
+import { ArrowUpRight } from "lucide-react";
 
 import type {
   DuelFormat,
@@ -44,6 +38,7 @@ export default function ArchetypeTierCard({
       className="
         group
         flex
+        items-center
         gap-2.5
         rounded-lg
         border
@@ -127,36 +122,19 @@ export default function ArchetypeTierCard({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <h3
-              className="
-                truncate
-                text-[13px]
-                font-black
-                leading-4
-                text-white
-                transition-colors
-                group-hover:text-blue-100
-              "
-            >
-              {archetype.name}
-            </h3>
-
-            <p
-              className="
-                mt-0.5
-                truncate
-                text-[8px]
-                font-bold
-                uppercase
-                tracking-[0.12em]
-                text-slate-500
-              "
-            >
-              {archetype.signatureName ??
-                "Archetype"}
-            </p>
-          </div>
+          <h3
+            className="
+              truncate
+              text-[13px]
+              font-black
+              leading-4
+              text-white
+              transition-colors
+              group-hover:text-blue-100
+            "
+          >
+            {archetype.name}
+          </h3>
 
           <span
             className={`
@@ -233,48 +211,16 @@ export default function ArchetypeTierCard({
           </div>
         </div>
 
-        <div
-          className="
-            mt-2
-            flex
-            flex-wrap
-            items-center
-            gap-x-2.5
-            gap-y-1
-            text-[8px]
-            font-bold
-            uppercase
-            tracking-wide
-            text-slate-500
-          "
-        >
-          <span className="inline-flex items-center gap-1">
-            <Layers className="h-2.5 w-2.5 shrink-0" />
-
-            <b className="tabular-nums text-slate-200">
-              {archetype.deckCount}
-            </b>
-
-            {archetype.deckCount === 1
-              ? "deck"
-              : "decks"}
-          </span>
-
-          <span className="inline-flex items-center gap-1">
-            <Library className="h-2.5 w-2.5 shrink-0" />
-
-            <b className="tabular-nums text-slate-200">
-              {formatNumber(archetype.cardCount)}
-            </b>
-            cards
-          </span>
-
+        <div className="mt-1.5 flex justify-end">
           <span
             className="
-              ml-auto
               inline-flex
               items-center
               gap-0.5
+              text-[8px]
+              font-bold
+              uppercase
+              tracking-wide
               text-blue-300
               opacity-0
               transition-opacity
