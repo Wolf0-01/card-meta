@@ -1261,10 +1261,7 @@ function desiredFields(
 
     rarity: card.rarity,
 
-    banlistStatus:
-      format === "speed"
-        ? card.banlistStatus
-        : null,
+    banlistStatus: card.banlistStatus,
 
     description: card.description,
 
@@ -2277,3 +2274,4 @@ export async function syncSpeedAltArts(
     skipped,
   };
 }
+
