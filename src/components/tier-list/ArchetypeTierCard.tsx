@@ -19,7 +19,8 @@ interface ArchetypeTierCardProps {
 
 /**
  * Tarjeta compacta de arquetipo dentro de una franja de Tier.
- * Enlaza directamente al Deck Breakdown del arquetipo.
+ * Muestra el arte recortado de la carta insignia y enlaza
+ * directamente al Deck Breakdown del arquetipo.
  */
 export default function ArchetypeTierCard({
   archetype,
@@ -39,8 +40,8 @@ export default function ArchetypeTierCard({
         group
         flex
         items-center
-        gap-2.5
-        rounded-lg
+        gap-3
+        rounded-xl
         border
         border-slate-700/60
         bg-[#0B132B]
@@ -58,16 +59,17 @@ export default function ArchetypeTierCard({
       <div
         className="
           relative
-          aspect-[59/86]
-          w-[52px]
+          h-14
+          w-14
           shrink-0
           overflow-hidden
-          rounded-md
+          rounded-xl
           border
-          border-slate-700/80
-          bg-slate-800
-          shadow-sm
-          sm:w-[56px]
+          border-slate-600/70
+          bg-slate-900
+          shadow-md
+          sm:h-16
+          sm:w-16
         "
       >
         {archetype.image ? (
@@ -78,12 +80,14 @@ export default function ArchetypeTierCard({
               archetype.name
             }
             fill
-            sizes="60px"
+            sizes="80px"
             className="
+              scale-[1.38]
               object-cover
+              object-[50%_26%]
               transition-transform
               duration-200
-              group-hover:scale-[1.05]
+              group-hover:scale-[1.45]
             "
           />
         ) : (
@@ -96,7 +100,7 @@ export default function ArchetypeTierCard({
               items-center
               justify-center
               bg-[radial-gradient(circle_at_50%_20%,rgba(59,130,246,0.35),transparent_70%)]
-              text-[9px]
+              text-xs
               font-black
               uppercase
               tracking-widest
@@ -125,12 +129,14 @@ export default function ArchetypeTierCard({
           <h3
             className="
               truncate
-              text-[13px]
+              text-base
               font-black
-              leading-4
+              leading-5
+              tracking-tight
               text-white
               transition-colors
               group-hover:text-blue-100
+              sm:text-lg
             "
           >
             {archetype.name}
