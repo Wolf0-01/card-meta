@@ -45,7 +45,7 @@ export default function ArchetypeTierCard({
         border
         border-slate-700/60
         bg-[#0B132B]
-        p-2.5
+        p-2
         ring-1
         ring-inset
         ring-white/5
@@ -59,8 +59,7 @@ export default function ArchetypeTierCard({
       <div
         className="
           relative
-          h-14
-          w-14
+          h-12 w-12
           shrink-0
           overflow-hidden
           rounded-xl
@@ -68,8 +67,7 @@ export default function ArchetypeTierCard({
           border-slate-600/70
           bg-slate-900
           shadow-md
-          sm:h-16
-          sm:w-16
+          sm:h-13 sm:w-13
         "
       >
         {archetype.image ? (
@@ -217,7 +215,7 @@ export default function ArchetypeTierCard({
           </div>
         </div>
 
-        <div className="mt-1.5 flex justify-end">
+        <div className="mt-1 flex justify-end">
           <span
             className="
               inline-flex
@@ -242,3 +240,4 @@ export default function ArchetypeTierCard({
     </Link>
   );
 }
+

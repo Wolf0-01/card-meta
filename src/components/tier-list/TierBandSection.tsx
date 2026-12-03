@@ -60,7 +60,7 @@ export default function TierBandSection({
         `}
       />
 
-      <div className="relative p-3 sm:p-4">
+      <div className="relative p-2.5 sm:p-3">
         <header
           className="
             flex
@@ -70,7 +70,7 @@ export default function TierBandSection({
             gap-y-1
             border-b
             border-slate-700/40
-            pb-2.5
+            pb-1.5
           "
         >
           <h2
@@ -115,10 +115,7 @@ export default function TierBandSection({
         ) : (
           <div
             className="
-              mt-2.5
-              grid
-              grid-cols-1
-              gap-2.5
+              mt-2 grid grid-cols-1 gap-2
               sm:grid-cols-2
               
             "
@@ -136,5 +133,6 @@ export default function TierBandSection({
     </section>
   );
 }
+
 
 
