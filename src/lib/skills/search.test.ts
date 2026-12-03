@@ -9,7 +9,7 @@ import {
 } from "./search";
 
 describe("getSkillCharacters", () => {
-  it("devuelve personajes únicos y ordenados", async () => {
+  it("devuelve personajes únicos y ordenados", () => {
     const characters = getSkillCharacters();
 
     assert.ok(characters.length > 0);
@@ -31,8 +31,8 @@ describe("getSkillCharacters", () => {
 });
 
 describe("querySkills", () => {
-  it("pagina el catálogo completo", async () => {
-    const result = await querySkills();
+  it("pagina el catálogo completo", () => {
+    const result = querySkills();
 
     assert.equal(result.total, SKILLS.length);
 
@@ -46,8 +46,8 @@ describe("querySkills", () => {
     );
   });
 
-  it("filtra por personaje sin alterar la lista de personajes", async () => {
-    const result = await querySkills({
+  it("filtra por personaje sin alterar la lista de personajes", () => {
+    const result = querySkills({
       character: "Yami Yugi",
     });
 
@@ -66,8 +66,8 @@ describe("querySkills", () => {
     );
   });
 
-  it("busca sin distinguir mayúsculas ni acentos", async () => {
-    const result = await querySkills({
+  it("busca sin distinguir mayúsculas ni acentos", () => {
+    const result = querySkills({
       search: "fusión",
       limit: 60,
     });
@@ -85,8 +85,8 @@ describe("querySkills", () => {
     );
   });
 
-  it("combina búsqueda y personaje", async () => {
-    const result = await querySkills({
+  it("combina búsqueda y personaje", () => {
+    const result = querySkills({
       search: "draw",
       character: "Yami Yugi",
       limit: 60,
@@ -105,8 +105,8 @@ describe("querySkills", () => {
     );
   });
 
-  it("limita la página y el tamaño máximos", async () => {
-    const result = await querySkills({
+  it("limita la página y el tamaño máximos", () => {
+    const result = querySkills({
       page: 99,
       limit: 1000,
     });
@@ -121,4 +121,3 @@ describe("querySkills", () => {
     );
   });
 });
-
