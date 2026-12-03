@@ -155,7 +155,7 @@ export default async function TierListPage({
         className="
           mx-auto
           w-full
-          max-w-6xl
+          max-w-4xl
           space-y-4
         "
       >
@@ -473,4 +473,5 @@ export default async function TierListPage({
     </main>
   );
 }
+
 

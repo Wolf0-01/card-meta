@@ -120,7 +120,7 @@ export default function TierBandSection({
               grid-cols-1
               gap-2.5
               sm:grid-cols-2
-              xl:grid-cols-3
+              
             "
           >
             {band.archetypes.map((archetype) => (
@@ -136,4 +136,5 @@ export default function TierBandSection({
     </section>
   );
 }
+
 
