@@ -10,6 +10,8 @@ import { getCurrentUser } from "@/lib/auth/currentUser";
 
 import { isAdmin } from "@/lib/auth/roles";
 
+import { prisma } from "@/lib/prisma";
+
 export const metadata: Metadata = {
   title: "Admin | Card Meta",
 
@@ -27,6 +29,9 @@ export default async function AdminPage() {
   if (!isAdmin(user)) {
     redirect("/");
   }
+
+  const characterCount =
+    await prisma.character.count();
 
   return (
     <main
@@ -115,7 +120,9 @@ export default async function AdminPage() {
           </span>
         </header>
 
-        <AdminSyncPanel />
+        <AdminSyncPanel
+          initialCharacterCount={characterCount}
+        />
       </div>
     </main>
   );

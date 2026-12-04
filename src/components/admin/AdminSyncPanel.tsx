@@ -10,13 +10,15 @@ import {
   RefreshCw,
   Sparkles,
   TriangleAlert,
+  Users,
 } from "lucide-react";
 
 type AdminSyncTask =
   | "sets"
   | "cards"
   | "banlist"
-  | "skills";
+  | "skills"
+  | "characters";
 
 const TASK_LABELS: Record<AdminSyncTask, string> = {
   sets: "Sets and banners",
@@ -26,6 +28,8 @@ const TASK_LABELS: Record<AdminSyncTask, string> = {
   banlist: "Banlist status",
 
   skills: "Skills and effects",
+
+  characters: "Characters",
 };
 
 interface AdminSyncResult {
@@ -38,6 +42,18 @@ interface AdminSyncResult {
   summary: string;
 
   output: string;
+
+  created?: number;
+
+  updated?: number;
+
+  total?: number;
+
+  databaseTotal?: number;
+}
+
+interface AdminSyncPanelProps {
+  initialCharacterCount?: number;
 }
 
 interface SyncErrorResponse {
@@ -60,12 +76,17 @@ function formatDuration(milliseconds: number) {
   return `${minutes}m ${remaining}s`;
 }
 
-export default function AdminSyncPanel() {
+export default function AdminSyncPanel({
+  initialCharacterCount = 0,
+}: AdminSyncPanelProps) {
   const [runningTask, setRunningTask] =
     useState<AdminSyncTask | null>(null);
 
   const [result, setResult] =
     useState<AdminSyncResult | null>(null);
+
+  const [characterCount, setCharacterCount] =
+    useState(initialCharacterCount);
 
   const [error, setError] = useState<
     string | null
@@ -114,7 +135,32 @@ export default function AdminSyncPanel() {
         );
       }
 
-      setResult(data as AdminSyncResult);
+      const syncResult =
+        data as AdminSyncResult;
+
+      setResult(syncResult);
+
+      if (
+        task === "characters" &&
+        syncResult.ok
+      ) {
+        if (
+          typeof syncResult.databaseTotal ===
+          "number"
+        ) {
+          setCharacterCount(
+            syncResult.databaseTotal
+          );
+        } else if (
+          typeof syncResult.created === "number"
+        ) {
+          setCharacterCount(
+            (current) =>
+              current +
+              (syncResult.created ?? 0)
+          );
+        }
+      }
     } catch (syncError) {
       setError(
         syncError instanceof Error
@@ -130,7 +176,7 @@ export default function AdminSyncPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <section
           className="
             rounded-xl
@@ -522,6 +568,135 @@ export default function AdminSyncPanel() {
               ? "Syncing..."
               : "Sync skills"}
           </button>
+        </section>
+
+        <section
+          className="
+            rounded-xl
+            border
+            border-slate-700/60
+            bg-[#0B132B]
+            p-4
+            ring-1
+            ring-inset
+            ring-white/5
+          "
+        >
+          <div className="flex items-start gap-2">
+            <span
+              aria-hidden
+              className="
+                flex
+                h-8
+                w-8
+                shrink-0
+                items-center
+                justify-center
+                rounded-lg
+                border
+                border-amber-500/30
+                bg-amber-500/10
+                text-amber-300
+              "
+            >
+              <Users className="h-4 w-4" />
+            </span>
+
+            <div className="min-w-0">
+              <h2
+                className="
+                  text-[10px]
+                  font-black
+                  uppercase
+                  tracking-[0.16em]
+                  text-slate-200
+                "
+              >
+                Characters
+              </h2>
+
+              <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+                Sync character profiles, unlock missions
+                and card rewards from Duel Links Meta.
+              </p>
+
+              <p
+                className="
+                  mt-1
+                  text-[9px]
+                  font-black
+                  uppercase
+                  tracking-[0.12em]
+                  text-slate-500
+                "
+              >
+                {characterCount.toLocaleString()} in
+                database
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              void runTask("characters");
+            }}
+            disabled={isRunning}
+            className="
+              mt-3
+              inline-flex
+              h-8
+              w-full
+              items-center
+              justify-center
+              gap-1.5
+              rounded-lg
+              border
+              border-amber-500/40
+              bg-amber-500/10
+              px-3
+              text-[9px]
+              font-black
+              uppercase
+              tracking-[0.14em]
+              text-amber-200
+              transition-colors
+              hover:border-amber-400
+              hover:bg-amber-500/20
+              hover:text-white
+              disabled:cursor-wait
+              disabled:opacity-50
+            "
+          >
+            {runningTask === "characters" ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Users className="h-3.5 w-3.5" />
+            )}
+
+            {runningTask === "characters"
+              ? "Syncing..."
+              : "SYNC CHARACTERS"}
+          </button>
+
+          {result?.task === "characters" && (
+            <p
+              className="
+                mt-2
+                text-[9px]
+                font-black
+                uppercase
+                tracking-[0.12em]
+                text-amber-200
+              "
+            >
+              {result.ok
+                ? `+${result.created ?? 0} created · ${
+                    result.updated ?? 0
+                  } updated`
+                : "Sync failed"}
+            </p>
+          )}
         </section>
       </div>
 

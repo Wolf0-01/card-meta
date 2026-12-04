@@ -6,6 +6,9 @@
  */
 
 export interface GuideEditorCard {
+  /** ID numérico de `Card` cuando la tarjeta viene del catálogo. */
+  id?: number;
+
   name: string;
 
   slug: string;

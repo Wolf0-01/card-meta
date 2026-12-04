@@ -22,6 +22,8 @@ export const CHARACTERS_DIR = path.join(
 export const CHARACTER_IMAGE_EXTENSIONS = [
   ".png",
   ".webp",
+  ".jpg",
+  ".jpeg",
 ] as const;
 
 export type CharacterImageExtension =
@@ -76,14 +78,20 @@ export function getGenericCharacterImage(): string | null {
   return file ? "/characters/" + file : null;
 }
 
-export function getCharacterImage(
+/**
+ * Devuelve el retrato local del personaje o `null` si todavía
+ * no existe en `public/characters`. A diferencia de
+ * `getCharacterImage`, no aplica el fallback genérico; la
+ * sincronización lo usa para decidir si guarda una URL de DLM.
+ */
+export function getLocalCharacterImage(
   name: string | null | undefined
 ): string | null {
   if (
     !name ||
     isGenericCharacterName(name)
   ) {
-    return getGenericCharacterImage();
+    return null;
   }
 
   const file = findCharacterImageFile(
@@ -92,7 +100,19 @@ export function getCharacterImage(
 
   return file
     ? "/characters/" + file
-    : getGenericCharacterImage();
+    : null;
+}
+
+export function getCharacterImage(
+  name: string | null | undefined
+): string | null {
+  const local = getLocalCharacterImage(name);
+
+  if (local) {
+    return local;
+  }
+
+  return getGenericCharacterImage();
 }
 
 export function getCharacterImages(

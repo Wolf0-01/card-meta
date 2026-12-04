@@ -28,12 +28,23 @@ interface GuideCardPickerProps {
   selected: GuideEditorCard[];
 
   onChange: (cards: GuideEditorCard[]) => void;
+
+  /** Etiqueta del selector (por defecto, la de las guías). */
+  label?: string;
+
+  /** Texto de ayuda mostrado bajo el buscador. */
+  hint?: string;
+
+  /** Placeholder del campo de búsqueda. */
+  searchPlaceholder?: string;
 }
 
 function toEditorCard(
   card: CardPreviewData
 ): GuideEditorCard {
   return {
+    id: card.id,
+
     name: card.name,
 
     slug: card.slug,
@@ -74,6 +85,9 @@ function CardThumbnail({
 export default function GuideCardPicker({
   selected,
   onChange,
+  label = "Featured cards in the section",
+  hint = "Type at least two characters to search the catalog and add real thumbnails.",
+  searchPlaceholder = "Search Speed or Rush cards for this section...",
 }: GuideCardPickerProps) {
   const [search, setSearch] = useState("");
 
@@ -181,7 +195,7 @@ export default function GuideCardPicker({
             text-slate-400
           "
         >
-          Featured cards in the section
+          {label}
         </p>
 
         <span
@@ -223,8 +237,8 @@ export default function GuideCardPicker({
           onChange={(event) =>
             setSearch(event.target.value)
           }
-          placeholder="Search Speed or Rush cards for this section..."
-          aria-label="Search a card for this section"
+          placeholder={searchPlaceholder}
+          aria-label={searchPlaceholder}
           className="
             h-9
             w-full
@@ -323,8 +337,7 @@ export default function GuideCardPicker({
 
       {debouncedSearch.length < 2 ? (
         <p className="text-[10px] leading-relaxed text-slate-500">
-          Type at least two characters to search
-          the catalog and add real thumbnails.
+          {hint}
         </p>
       ) : loading ? (
         <p className="flex items-center gap-1.5 text-[10px] text-slate-500">

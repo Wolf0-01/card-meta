@@ -1,9 +1,11 @@
 import {
   createSyncLogSink,
   syncBanlist,
+  syncCharactersFromDlm,
   syncDlmCatalog,
   syncSets,
   syncSkills,
+  type SyncCharactersResult,
   type SyncLog,
 } from "@/lib/sync";
 
@@ -11,7 +13,8 @@ export type AdminSyncTask =
   | "sets"
   | "cards"
   | "banlist"
-  | "skills";
+  | "skills"
+  | "characters";
 
 interface SyncStep {
   label: string;
@@ -29,6 +32,20 @@ export interface AdminSyncResult {
   summary: string;
 
   output: string;
+
+  /**
+   * Estadísticas de la sincronización de personajes. Se
+   * incluyen solo cuando `task === "characters"` para que el
+   * panel pueda mostrar insertados/actualizados sin parsear
+   * el log.
+   */
+  created?: number;
+
+  updated?: number;
+
+  total?: number;
+
+  databaseTotal?: number;
 }
 
 const MAX_OUTPUT_LENGTH = 60_000;
@@ -90,6 +107,18 @@ const TASKS: Record<AdminSyncTask, SyncStep[]> = {
         }),
     },
   ],
+
+  characters: [
+    {
+      label:
+        "Characters, unlock missions and rewards",
+
+      run: (log) =>
+        syncCharactersFromDlm({
+          log,
+        }),
+    },
+  ],
 };
 
 export function isAdminSyncTask(
@@ -99,7 +128,21 @@ export function isAdminSyncTask(
     value === "sets" ||
     value === "cards" ||
     value === "banlist" ||
-    value === "skills"
+    value === "skills" ||
+    value === "characters"
+  );
+}
+
+function isSyncCharactersResult(
+  value: unknown
+): value is SyncCharactersResult {
+  return (
+    value !== null &&
+    typeof value === "object" &&
+    "created" in value &&
+    "updated" in value &&
+    "total" in value &&
+    "databaseTotal" in value
   );
 }
 
@@ -110,7 +153,7 @@ function summarize(output: string) {
     .filter(Boolean);
 
   const interesting = lines.filter((line) =>
-    /(✅|⚠|❌|resumen|nuevas:|actualizadas:|insertadas:|sin cambios:|banners manuales|setmeta sincronizado|cartas rush|obtención|importación terminada|banlist|forbidden|limited|coincidencias|pendientes|skills|habilidades|efectos|error)/i.test(
+    /(✅|⚠|❌|resumen|nuevas:|actualizadas:|insertadas:|insertados:|actualizados:|sin cambios:|banners manuales|setmeta sincronizado|cartas rush|obtención|importación terminada|banlist|forbidden|limited|coincidencias|pendientes|skills|habilidades|efectos|personajes|recompensas|error)/i.test(
       line
     )
   );
@@ -141,11 +184,13 @@ export async function runAdminSync(
 
   let ok = true;
 
+  let lastResult: unknown;
+
   for (const step of TASKS[task]) {
     sink.log(`\n=== ${step.label} ===`);
 
     try {
-      await step.run(sink.log);
+      lastResult = await step.run(sink.log);
     } catch (error) {
       ok = false;
 
@@ -168,6 +213,12 @@ export async function runAdminSync(
     .getOutput()
     .slice(-MAX_OUTPUT_LENGTH);
 
+  const characterStats =
+    task === "characters" &&
+    isSyncCharactersResult(lastResult)
+      ? lastResult
+      : null;
+
   return {
     task,
 
@@ -178,5 +229,18 @@ export async function runAdminSync(
     summary: summarize(output),
 
     output,
+
+    ...(characterStats
+      ? {
+          created: characterStats.created,
+
+          updated: characterStats.updated,
+
+          total: characterStats.total,
+
+          databaseTotal:
+            characterStats.databaseTotal,
+        }
+      : {}),
   };
 }

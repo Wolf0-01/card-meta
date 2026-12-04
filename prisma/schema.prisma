@@ -272,13 +272,19 @@ model Deck {
    */
   playerName String?
 
-  /** Notas breves del jugador sobre el mazo. */
+  /**
+   * Notas breves del jugador sobre el mazo.
+   */
   notes String?
 
-  /** Captura de pantalla que prueba el logro. */
+  /**
+   * Captura de pantalla que prueba el logro.
+   */
   proofUrl String?
 
-  /** Solo los resultados verificados muestran la insignia oficial. */
+  /**
+   * Solo los resultados verificados muestran la insignia oficial.
+   */
   verified Boolean @default(false)
 
   wins Int @default(0)
@@ -286,7 +292,7 @@ model Deck {
   losses Int @default(0)
 
   cards DeckCard[]
-  
+
   comments Comment[]
 
   createdAt DateTime @default(now())
@@ -391,7 +397,7 @@ model Tournament {
   description String?
 
   standings Json
-  
+
   comments Comment[]
 
   createdAt DateTime @default(now())
@@ -442,6 +448,49 @@ model TierEntry {
   @@index([tier])
 }
 
+/// Ficha enciclopédica de un personaje de Duel Links.
+/// Las recompensas se guardan como IDs de `Card` para poder
+/// resolverlas contra el catálogo real (Speed y Rush) sin
+/// duplicar información de cartas.
+model Character {
+  id String @id @default(cuid())
+
+  slug String @unique
+
+  name String @unique
+
+  /// Mundo de Duel Links: DM, DSOD, GX, 5D's, ZEXAL,
+  /// ARC-V, VRAINS, SEVENS o GO RUSH!!.
+  world String
+
+  /// Ruta local (`/characters/<slug>.webp`) o URL remota.
+  /// Si está vacío se usa el retrato disponible en
+  /// `public/characters` para el nombre del personaje.
+  portrait String?
+
+  /// Misiones de desbloqueo, en orden.
+  unlockMissions String[] @default([])
+
+  /// IDs de `Card` que se muestran como Drop Rewards.
+  dropRewardCardIds Int[] @default([])
+
+  /// IDs de `Card` que se muestran como Level-Up Rewards.
+  levelUpRewardCardIds Int[] @default([])
+
+  /// Nombres de Skills exclusivas del personaje.
+  exclusiveSkills String[] @default([])
+
+  /// Nombres de Skills genéricas disponibles.
+  genericSkills String[] @default([])
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  @@index([world])
+  @@index([name])
+}
+
 /// Catálogo de Skills sincronizado desde Duel Links Meta.
 /// `id` es el identificador estable de la API (`_id`).
 model SkillMeta {
@@ -484,19 +533,20 @@ model DeckCard {
   @@index([deckId])
   @@index([cardId])
 }
+
 model Comment {
   id String @id @default(cuid())
 
   content String @db.VarChar(600)
 
   userId String
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   deckId String?
-  deck Deck? @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  deck   Deck?   @relation(fields: [deckId], references: [id], onDelete: Cascade)
 
   tournamentId String?
-  tournament Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  tournament   Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
 

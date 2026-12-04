@@ -32,3 +32,9 @@ export {
   type SyncSkillsOptions,
   type SyncSkillsResult,
 } from "./skills";
+
+export {
+  syncCharactersFromDlm,
+  type SyncCharactersOptions,
+  type SyncCharactersResult,
+} from "./characters";
