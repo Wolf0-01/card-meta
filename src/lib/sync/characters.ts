@@ -147,6 +147,12 @@ interface SkillIndexEntry {
 
 type CardFormat = "speed" | "rush";
 
+interface SkillIndex {
+  byCharacter: Map<string, SkillIndexEntry>;
+
+  archiveByFormat: Record<CardFormat, string[]>;
+}
+
 interface CharacterData {
   slug: string;
 
@@ -870,23 +876,44 @@ async function loadRewardIndex(
   };
 }
 
-async function loadSkillIndex(): Promise<
-  Map<string, SkillIndexEntry>
-> {
+async function loadSkillIndex(): Promise<SkillIndex> {
   const rows = await prisma.skillMeta.findMany({
     select: {
       name: true,
 
       characters: true,
+
+      format: true,
     },
   });
 
-  const index = new Map<
+  const byCharacter = new Map<
     string,
     SkillIndexEntry
   >();
 
+  const archiveByFormat: Record<
+    CardFormat,
+    string[]
+  > = {
+    speed: [],
+
+    rush: [],
+  };
+
+  const archiveKeys: Record<
+    CardFormat,
+    Set<string>
+  > = {
+    speed: new Set<string>(),
+
+    rush: new Set<string>(),
+  };
+
   for (const row of rows) {
+    const format: CardFormat =
+      row.format === "rush" ? "rush" : "speed";
+
     const characters = Array.isArray(
       row.characters
     )
@@ -905,6 +932,26 @@ async function loadSkillIndex(): Promise<
       names.set(getNameKey(name), name);
     }
 
+    /*
+     * Las Archive Skills son globales para todo el formato:
+     * o no listan personajes (`characters.length === 0`) o
+     * llevan "(Archive Skill)" en el nombre aunque DLM las
+     * asocie a un único personaje.
+     */
+    const isArchive =
+      characters.length === 0 ||
+      /\(archive skill\)/i.test(row.name);
+
+    if (isArchive) {
+      const key = getNameKey(row.name);
+
+      if (!archiveKeys[format].has(key)) {
+        archiveKeys[format].add(key);
+
+        archiveByFormat[format].push(row.name);
+      }
+    }
+
     if (names.size === 0) {
       continue;
     }
@@ -912,7 +959,7 @@ async function loadSkillIndex(): Promise<
     const isExclusive = names.size === 1;
 
     for (const key of names.keys()) {
-      let entry = index.get(key);
+      let entry = byCharacter.get(key);
 
       if (!entry) {
         entry = {
@@ -921,7 +968,7 @@ async function loadSkillIndex(): Promise<
           generic: [],
         };
 
-        index.set(key, entry);
+        byCharacter.set(key, entry);
       }
 
       const list = isExclusive
@@ -940,17 +987,29 @@ async function loadSkillIndex(): Promise<
     }
   }
 
-  for (const entry of index.values()) {
-    entry.exclusive.sort((a, b) =>
-      a.localeCompare(b, "en")
+  for (const entry of byCharacter.values()) {
+    entry.exclusive = sortedUniqueNames(
+      entry.exclusive
     );
 
-    entry.generic.sort((a, b) =>
-      a.localeCompare(b, "en")
+    entry.generic = sortedUniqueNames(
+      entry.generic
     );
   }
 
-  return index;
+  archiveByFormat.speed = sortedUniqueNames(
+    archiveByFormat.speed
+  );
+
+  archiveByFormat.rush = sortedUniqueNames(
+    archiveByFormat.rush
+  );
+
+  return {
+    byCharacter,
+
+    archiveByFormat,
+  };
 }
 
 function buildCardIdIndex(
@@ -1013,6 +1072,30 @@ function sortedNames(
   names: Iterable<string> | undefined
 ): string[] {
   return [...(names ?? [])].sort((a, b) =>
+    a.localeCompare(b, "en")
+  );
+}
+
+function sortedUniqueNames(
+  names: Iterable<string>
+): string[] {
+  const unique = new Map<string, string>();
+
+  for (const value of names) {
+    const name = cleanName(value);
+
+    if (!name) {
+      continue;
+    }
+
+    const key = getNameKey(name);
+
+    if (!unique.has(key)) {
+      unique.set(key, name);
+    }
+  }
+
+  return [...unique.values()].sort((a, b) =>
     a.localeCompare(b, "en")
   );
 }
@@ -1174,7 +1257,7 @@ export async function syncCharactersFromDlm(
   ]);
 
   log(
-    `👤 Personajes DLM: ${characters.length} · 🃏 Cartas leídas: ${rewardData.cards} · 🎯 Skills indexadas: ${skillIndex.size}`
+    `👤 Personajes DLM: ${characters.length} · 🃏 Cartas leídas: ${rewardData.cards} · 🎯 Skills indexadas: ${skillIndex.byCharacter.size} · 🗂️ Archive: ${skillIndex.archiveByFormat.speed.length} speed / ${skillIndex.archiveByFormat.rush.length} rush`
   );
 
   const cardIds = buildCardIdIndex(dbCards);
@@ -1251,8 +1334,18 @@ export async function syncCharactersFromDlm(
       );
 
     const skills =
-      skillIndex.get(getNameKey(name)) ??
-      EMPTY_SKILLS;
+      skillIndex.byCharacter.get(
+        getNameKey(name)
+      ) ?? EMPTY_SKILLS;
+
+    const exclusiveSkills =
+      sortedUniqueNames(skills.exclusive);
+
+    const genericSkills = sortedUniqueNames([
+      ...skills.generic,
+
+      ...skillIndex.archiveByFormat[format],
+    ]);
 
     const portrait = resolvePortrait(
       name,
@@ -1283,9 +1376,9 @@ export async function syncCharactersFromDlm(
 
       levelUpRewardCardIds,
 
-      exclusiveSkills: skills.exclusive,
+      exclusiveSkills,
 
-      genericSkills: skills.generic,
+      genericSkills,
     };
 
     if (!existing) {

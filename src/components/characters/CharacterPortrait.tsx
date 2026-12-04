@@ -14,6 +14,15 @@ interface CharacterPortraitProps {
   sizes?: string;
 
   priority?: boolean;
+
+  /** Ajuste de la imagen dentro del contenedor. */
+  fit?: "cover" | "contain";
+
+  /**
+   * Sirve la imagen original sin pasar por el optimizador
+   * de Next.js, ideal para retratos con transparencia.
+   */
+  unoptimized?: boolean;
 }
 
 function getInitials(name: string) {
@@ -37,6 +46,8 @@ export default function CharacterPortrait({
   className = "",
   sizes = "(max-width: 640px) 45vw, 220px",
   priority = false,
+  fit = "cover",
+  unoptimized = false,
 }: CharacterPortraitProps) {
   const [failedSrc, setFailedSrc] =
     useState<string | null>(null);
@@ -78,12 +89,15 @@ export default function CharacterPortrait({
       fill
       sizes={sizes}
       priority={priority}
-      unoptimized={failed}
+      unoptimized={unoptimized}
       draggable={false}
       onError={() => setFailedSrc(src)}
       className={`
-        object-cover
-        object-top
+        ${
+          fit === "contain"
+            ? "object-contain"
+            : "object-cover object-top"
+        }
         ${className}
       `}
     />

@@ -167,6 +167,7 @@ function SkillList({
                     getSkillNameKey(skill)
                   ) ?? null
                 }
+                showCharacterIcon={false}
                 className="
                   text-[11px]
                   font-bold
@@ -336,25 +337,19 @@ export default async function CharacterPage({
               relative
               mx-auto
               mt-4
-              aspect-square
-              w-40
-              overflow-hidden
-              rounded-xl
-              border-2
-              border-slate-600/80
-              bg-slate-900
-              shadow-[0_18px_40px_-16px_rgba(0,0,0,0.9)]
-              ring-1
-              ring-inset
-              ring-white/10
-              sm:w-52
+              h-28
+              w-28
+              sm:h-32
+              sm:w-32
             "
           >
             <CharacterPortrait
               src={character.portrait}
               name={character.name}
               priority
-              sizes="(max-width: 640px) 160px, 208px"
+              fit="contain"
+              unoptimized
+              sizes="128px"
             />
           </div>
 

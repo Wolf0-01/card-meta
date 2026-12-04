@@ -42,6 +42,13 @@ interface SkillLinkProps {
   meta?: SkillMetaSummary | null;
 
   className?: string;
+
+  /**
+   * Muestra el mini-avatar del personaje junto al nombre.
+   * La ficha de personaje lo desactiva para priorizar el
+   * nombre de la Skill.
+   */
+  showCharacterIcon?: boolean;
 }
 
 const TOOLTIP_WIDTH = 360;
@@ -369,6 +376,7 @@ export default function SkillLink({
   name,
   meta = null,
   className = "",
+  showCharacterIcon = true,
 }: SkillLinkProps) {
   const [anchor, setAnchor] =
     useState<Anchor | null>(null);
@@ -488,7 +496,7 @@ export default function SkillLink({
           ${className}
         `}
       >
-        {characterImage && (
+        {characterImage && showCharacterIcon && (
           <Image
             src={characterImage.src}
             alt=""

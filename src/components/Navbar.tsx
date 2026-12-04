@@ -12,7 +12,6 @@ const navigation = [
   { href: "/tier-list", label: "Tier List" },
   { href: "/tournaments", label: "Tournaments" },
   { href: "/guides", label: "Guides" },
-  { href: "/characters", label: "Characters" },
   { href: "/news", label: "News" },
 ];
 
@@ -22,7 +21,6 @@ const mobileNavigation = [
   { href: "/tier-list", label: "Tier List" },
   { href: "/tournaments", label: "Tournaments" },
   { href: "/guides", label: "Guides" },
-  { href: "/characters", label: "Characters" },
   { href: "/news", label: "News & Updates" },
   { href: "/decks/new", label: "Deck Builder" },
 ];
