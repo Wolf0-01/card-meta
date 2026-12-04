@@ -45,7 +45,6 @@ export const metadata: Metadata = { metadataBase: new URL(process.env.NEXT_PUBLI
 
   creator: "Card Meta",
 
-  metadataBase: new URL("https://cardmeta.com"),
 };
 
 export default function RootLayout({
