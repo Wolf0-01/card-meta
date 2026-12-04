@@ -77,14 +77,7 @@ export async function generateMetadata({
           height: 630,
           alt: `${tournament.name} banner`,
         },
-        ...(bannerUrl
-          ? [
-              {
-                url: bannerUrl,
-                alt: `${tournament.name} banner`,
-              },
-            ]
-          : []),
+        
       ],
     },
     twitter: {
