@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
+export const metadata: Metadata = { metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "https://vercel.app"), openGraph: { siteName: "Card Meta", type: "website", images: [{ url: "/logo.png", width: 512, height: 512, alt: "Card Meta" }] }, twitter: { card: "summary", images: ["/logo.png"] },
   title: "Card Meta | Duel Links Decks, Tier List and News",
 
   description:
