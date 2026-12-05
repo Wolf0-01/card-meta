@@ -302,6 +302,22 @@ export function countDeckCards(
   return counts;
 }
 
+function getDeckCardIdentity(
+  card: NormalizedDeckCard
+): string {
+  const name =
+    typeof card.name === "string"
+      ? card.name
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+      : "";
+
+  return name
+    ? `name:${name}`
+    : `id:${card.cardId}`;
+}
+
 export function validateDeckCards(
   cards: NormalizedDeckCard[],
   isPublic: boolean,
@@ -313,18 +329,23 @@ export function validateDeckCards(
   const counts = countDeckCards(cards);
 
   const copiesByCard = new Map<
-    number,
+    string,
     number
   >();
 
   const statusByCard = new Map<
-    number,
+    string,
     BanlistStatus | null
   >();
 
   const nameByCard = new Map<
-    number,
+    string,
     string | null
+  >();
+
+  const idByCard = new Map<
+    string,
+    number
   >();
 
   const statusesWithCardIssue = new Set<
@@ -332,40 +353,46 @@ export function validateDeckCards(
   >();
 
   for (const card of cards) {
+    const key = getDeckCardIdentity(card);
+
     copiesByCard.set(
-      card.cardId,
-      (copiesByCard.get(card.cardId) ??
-        0) + card.quantity
+      key,
+      (copiesByCard.get(key) ?? 0) +
+        card.quantity
     );
 
-    if (!statusByCard.has(card.cardId)) {
+    if (!statusByCard.has(key)) {
       statusByCard.set(
-        card.cardId,
+        key,
         card.banlistStatus ?? null
       );
     }
 
-    if (!nameByCard.has(card.cardId)) {
+    if (!nameByCard.has(key)) {
       nameByCard.set(
-        card.cardId,
+        key,
         card.name ?? null
       );
+    }
+
+    if (!idByCard.has(key)) {
+      idByCard.set(key, card.cardId);
     }
   }
 
   for (const [
-    cardId,
+    key,
     copies,
   ] of copiesByCard) {
     const status =
-      statusByCard.get(cardId) ?? null;
+      statusByCard.get(key) ?? null;
 
     const name =
-      nameByCard.get(cardId) ?? null;
+      nameByCard.get(key) ?? null;
 
     const label = name
       ? `"${name}"`
-      : `#${cardId}`;
+      : `#${idByCard.get(key)}`;
 
     const maxCopies = noLimits
       ? DECK_RULES.maxCopies

@@ -51,6 +51,42 @@ export function getDraftCardCopies(
 }
 
 /**
+ * Las distintas ilustraciones de una misma carta comparten
+ * nombre aunque en el futuro llegasen a tener IDs distintos.
+ * El límite de copias se aplica por nombre para impedir
+ * combinar el arte original y sus artes alternativos.
+ */
+function getDraftCardIdentity(card: {
+  id: number;
+  name?: string | null;
+}): string {
+  const name =
+    typeof card.name === "string"
+      ? card.name
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+      : "";
+
+  return name ? `name:${name}` : `id:${card.id}`;
+}
+
+function getDraftEquivalentCopies(
+  cards: DraftCard[],
+  card: Pick<CardPreviewData, "id" | "name">
+) {
+  const identity = getDraftCardIdentity(card);
+
+  return cards.reduce(
+    (total, item) =>
+      getDraftCardIdentity(item.card) === identity
+        ? total + item.quantity
+        : total,
+    0
+  );
+}
+
+/**
  * Suma las copias de todas las cartas que comparten un
  * mismo grupo de la banlist, sumando Main y Extra. En
  * Duel Links el cupo es global por grupo, no por carta.
@@ -197,7 +233,7 @@ export function getDraftAddIssue(
   }
 
   if (
-    getDraftCardCopies(cards, card.id) >=
+    getDraftEquivalentCopies(cards, card) >=
     maxCopies
   ) {
     return describeDraftCardLimit(
@@ -253,8 +289,10 @@ export function getDraftQuantityIssue(
   );
 
   const copiesInOtherZones =
-    getDraftCardCopies(cards, cardId) -
-    current.quantity;
+    getDraftEquivalentCopies(
+      cards,
+      current.card
+    ) - current.quantity;
 
   if (requested + copiesInOtherZones > maxCopies) {
     return describeDraftCardLimit(
@@ -388,8 +426,10 @@ export function setDraftCardQuantity(
   }
 
   const copiesInOtherZones =
-    getDraftCardCopies(cards, cardId) -
-    current.quantity;
+    getDraftEquivalentCopies(
+      cards,
+      current.card
+    ) - current.quantity;
 
   const totalInOtherCards =
     getDraftZoneTotal(cards, zone) -
@@ -517,7 +557,12 @@ export function moveDraftCard(
     );
   }
 
-  if (getDraftCardCopies(cards, cardId) > DECK_RULES.maxCopies) {
+  if (
+    getDraftEquivalentCopies(
+      cards,
+      moving.card
+    ) > DECK_RULES.maxCopies
+  ) {
     return cards;
   }
 
@@ -545,13 +590,23 @@ export function validateDraft(
   const issues: DraftIssue[] = [];
 
   const copiesByCard = new Map<
-    number,
+    string,
     number
   >();
 
   const statusByCard = new Map<
-    number,
+    string,
     BanlistStatus | null
+  >();
+
+  const cardIdByKey = new Map<
+    string,
+    number
+  >();
+
+  const nameByKey = new Map<
+    string,
+    string | null
   >();
 
   const statusesWithCardIssue = new Set<
@@ -559,26 +614,49 @@ export function validateDraft(
   >();
 
   for (const card of cards) {
+    const key = getDraftCardIdentity(
+      card.card
+    );
+
     copiesByCard.set(
-      card.id,
-      (copiesByCard.get(card.id) ?? 0) +
+      key,
+      (copiesByCard.get(key) ?? 0) +
         card.quantity
     );
 
-    if (!statusByCard.has(card.id)) {
+    if (!statusByCard.has(key)) {
       statusByCard.set(
-        card.id,
+        key,
         card.card.banlistStatus ?? null
+      );
+    }
+
+    if (!cardIdByKey.has(key)) {
+      cardIdByKey.set(key, card.id);
+    }
+
+    if (!nameByKey.has(key)) {
+      nameByKey.set(
+        key,
+        typeof card.card.name === "string"
+          ? card.card.name
+          : null
       );
     }
   }
 
   for (const [
-    cardId,
+    key,
     copies,
   ] of copiesByCard) {
     const status =
-      statusByCard.get(cardId) ?? null;
+      statusByCard.get(key) ?? null;
+
+    const name = nameByKey.get(key) ?? null;
+
+    const label = name
+      ? `"${name}"`
+      : `#${cardIdByKey.get(key)}`;
 
     const maxCopies = noLimits
       ? DECK_RULES.maxCopies
@@ -588,7 +666,7 @@ export function validateDraft(
       issues.push({
         path: "cards",
 
-        message: `The card #${cardId} is Forbidden in Duel Links`,
+        message: `The card ${label} is Forbidden in Duel Links`,
       });
 
       if (status) {
@@ -607,10 +685,10 @@ export function validateDraft(
               maxCopies === 1
                 ? "copy"
                 : "copies"
-            } of card #${cardId} (${getBanlistLabel(
+            } of card ${label} (${getBanlistLabel(
               status
             )})`
-          : `You cannot use more than ${maxCopies} copies of card #${cardId}`,
+          : `You cannot use more than ${maxCopies} copies of card ${label}`,
       });
 
       if (status) {

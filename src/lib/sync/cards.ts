@@ -393,6 +393,15 @@ async function fetchCatalogPage(
   }
 
   if (!response.ok) {
+    /*
+     * La API responde 404 al pedir una página posterior a la
+     * última. Se trata como fin de paginación para que el
+     * catálogo completo no se aborte antes de escribir.
+     */
+    if (response.status === 404) {
+      return [];
+    }
+
     if (response.status >= 500 && attempt < 5) {
       log(
         `   Reintentando (${attempt}/4): HTTP ${response.status}`
@@ -985,6 +994,12 @@ function buildReleasedSpeedEntries(
     { rows: DlmCard[]; entries: SpeedEntry[] }
   >();
 
+  /*
+   * Las filas del listado normal y las de `alternateArt=true`
+   * pueden solaparse; cada `_id` se procesa una sola vez.
+   */
+  const seenDlmIds = new Set<string>();
+
   for (const row of rows) {
     if (row.rush === true) {
       continue;
@@ -995,6 +1010,12 @@ function buildReleasedSpeedEntries(
     if (!entry) {
       continue;
     }
+
+    if (seenDlmIds.has(entry.dlmId)) {
+      continue;
+    }
+
+    seenDlmIds.add(entry.dlmId);
 
     const group = groups.get(entry.nameKey);
 
@@ -1015,7 +1036,17 @@ function buildReleasedSpeedEntries(
   >();
 
   for (const [key, group] of groups) {
-    if (group.rows.some(isReleasedSpeedRow)) {
+    /*
+     * Una carta con artes alternativos oficiales es real
+     * aunque su fila base no entre en la ventana reciente.
+     */
+    if (
+      group.rows.some(
+        (row) =>
+          row.alternateArt === true ||
+          isReleasedSpeedRow(row)
+      )
+    ) {
       released.set(key, group.entries);
     }
   }
@@ -1199,6 +1230,46 @@ async function loadQuickCatalog(
 
     speedRows: speedOnlyRows,
   };
+}
+
+/**
+ * DLM expone todas las ilustraciones alternativas con
+ * `alternateArt=true`. Esta lista es independiente de la fecha
+ * de lanzamiento de la carta base, así que permite completar
+ * los ALT históricos aunque el modo rápido solo haya leído las
+ * novedades recientes.
+ */
+async function loadOfficialAltArtRows(
+  log: SyncLog
+): Promise<DlmCard[]> {
+  const rows: DlmCard[] = [];
+
+  for (
+    let page = 1;
+    page <= CATALOG_MAX_PAGES;
+    page += 1
+  ) {
+    const payload = await fetchCatalogPage(
+      `${API_BASE}?alternateArt=true&sort=name&page=${page}&limit=${CATALOG_PAGE_SIZE}`,
+      log
+    );
+
+    if (payload.length === 0) {
+      break;
+    }
+
+    rows.push(...payload);
+
+    log(
+      `   artes alternativos página ${page}: ${payload.length} filas`
+    );
+
+    if (payload.length < CATALOG_PAGE_SIZE) {
+      break;
+    }
+  }
+
+  return rows;
 }
 
 /**
@@ -1403,11 +1474,23 @@ export async function syncDlmCatalog(
       : await loadCatalog(log);
 
   /*
+   * `alternateArt=true` devuelve el catálogo completo de
+   * ilustraciones alternativas (Speed + Rush). Así el modo
+   * rápido también completa los ALT de cartas antiguas que
+   * no entran en la ventana de lanzamientos recientes.
+   */
+  const officialAltArtRows =
+    await loadOfficialAltArtRows(log);
+
+  /*
    * Se conservan todas las filas Speed (no solo la
    * representativa) para restaurar los artes alternativos.
    */
   const speedEntriesByName =
-    buildReleasedSpeedEntries(speedRows);
+    buildReleasedSpeedEntries([
+      ...speedRows,
+      ...officialAltArtRows,
+    ]);
 
   log("");
 
@@ -1550,6 +1633,23 @@ export async function syncDlmCatalog(
     format: "speed" | "rush"
   ) {
     const existing = findExisting(card, format);
+
+    /*
+     * En modo rápido una carta antigua puede aparecer solo
+     * por su arte alternativo reciente (por ejemplo I:P
+     * Masquerena). Esa fila no debe sustituir la imagen ni
+     * los datos base de la carta; el ALT se sincroniza aparte
+     * en `CardAltArt`.
+     */
+    if (
+      format === "speed" &&
+      card.alternateArt &&
+      existing
+    ) {
+      unchanged += 1;
+
+      return;
+    }
 
     const ygoproId = resolveYgoproId(
       existing,
@@ -1830,15 +1930,21 @@ export async function syncDlmCatalog(
 
       const ordered = sortEntries(entries);
 
+      /*
+       * El arte base debe ser siempre una fila no alternativa.
+       * En modo rápido puede que la única fila reciente sea un
+       * ALT: en ese caso no se marca ninguna variante como
+       * default y se conserva el default que ya tuviera la BD.
+       */
       const base =
         ordered.find(
           (entry) =>
-            entry.dlmId === baseDlmId
+            entry.dlmId === baseDlmId &&
+            !entry.alternateArt
         ) ??
         ordered.find(
           (entry) => !entry.alternateArt
-        ) ??
-        ordered[0];
+        );
 
       for (const entry of ordered) {
         altArtRows.push({
@@ -1850,8 +1956,9 @@ export async function syncDlmCatalog(
 
           image: buildImageUrl(entry.dlmId),
 
-          isDefault:
-            entry.dlmId === base?.dlmId,
+          isDefault: base
+            ? entry.dlmId === base.dlmId
+            : false,
         });
       }
     }

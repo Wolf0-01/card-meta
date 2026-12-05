@@ -218,6 +218,41 @@ describe("validateDraft", () => {
     );
   });
 
+  it("cuenta las copias por nombre entre artes alternativos", () => {
+    const alternate = (
+      id: number
+    ): CardPreviewData => ({
+      ...previewCard(id),
+
+      name: "I:P Masquerena",
+    });
+
+    const result = validateDraft([
+      {
+        id: 1,
+        quantity: 3,
+        zone: "main",
+        card: alternate(1),
+      },
+      {
+        id: 2,
+        quantity: 1,
+        zone: "main",
+        card: alternate(2),
+      },
+    ]);
+
+    assert.equal(result.canSave, false);
+
+    assert.ok(
+      result.issues.some((issue) =>
+        issue.message.includes(
+          "I:P Masquerena"
+        )
+      )
+    );
+  });
+
   it("rechaza cartas Forbidden y Limited 1 en el borrador", () => {
     const forbidden = validateDraft([
       {
@@ -437,6 +472,28 @@ describe("validateDeckCards", () => {
         cardId: 900,
         quantity: 1,
         zone: "extra",
+      },
+    ];
+
+    expectDeckError(
+      () => validateDeckCards(cards, false),
+      "3 copies"
+    );
+  });
+
+  it("rechaza más de 3 copias del mismo nombre entre artes alternativos", () => {
+    const cards: NormalizedDeckCard[] = [
+      {
+        cardId: 900,
+        quantity: 3,
+        zone: "main",
+        name: "I:P Masquerena",
+      },
+      {
+        cardId: 901,
+        quantity: 1,
+        zone: "main",
+        name: "I:P Masquerena",
       },
     ];
 

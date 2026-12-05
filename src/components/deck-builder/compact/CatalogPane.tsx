@@ -11,6 +11,7 @@ import type { DuelFormat } from "@/lib/duelFormat";
 
 import type {
   CardPreviewData,
+  CardSearchResultData,
 } from "@/types/CardPreviewData";
 
 import type { DeckZone } from "@/types/deck";
@@ -191,7 +192,7 @@ const RARITY_OPTIONS = [
 type CatalogTab = "cards" | "skills";
 
 interface CardsApiResponse {
-  cards?: CardPreviewData[];
+  cards?: CardSearchResultData[];
 
   total?: number;
 
@@ -277,7 +278,7 @@ export default function CatalogPane({
   const [page, setPage] = useState(1);
 
   const [cards, setCards] = useState<
-    CardPreviewData[]
+    CardSearchResultData[]
   >([]);
 
   const [total, setTotal] = useState(0);
@@ -388,6 +389,8 @@ export default function CatalogPane({
           limit: String(CARD_PAGE_SIZE),
 
           page: String(page), format, sort: "popularity", direction: "desc",
+
+          includeAltArts: "true",
         });
 
         if (debouncedSearch) {
@@ -1119,7 +1122,7 @@ export default function CatalogPane({
               >
                 {cards.map((card) => (
                   <MiniCardTile
-                    key={card.id}
+                    key={`${card.id}:${card.altArtId ?? "base"}`}
                     card={card}
                     onClick={() =>
                       onAddCard(
