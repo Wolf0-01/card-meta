@@ -4,11 +4,20 @@ import { redirect } from "next/navigation";
 
 import { ShieldCheck } from "lucide-react";
 
+import AdminCommunityActivity from "@/components/admin/AdminCommunityActivity";
+
 import AdminSyncPanel from "@/components/admin/AdminSyncPanel";
+
+import {
+  getCommunityActivity,
+} from "@/lib/admin/activity";
 
 import { getCurrentUser } from "@/lib/auth/currentUser";
 
-import { isAdmin } from "@/lib/auth/roles";
+import {
+  canManageGuides,
+  isAdmin,
+} from "@/lib/auth/roles";
 
 import { prisma } from "@/lib/prisma";
 
@@ -16,7 +25,7 @@ export const metadata: Metadata = {
   title: "Admin | Card Meta",
 
   description:
-    "Card Meta catalog sync panel, exclusive to admins.",
+    "Card Meta staff console for catalog maintenance and community moderation.",
 };
 
 export default async function AdminPage() {
@@ -26,12 +35,20 @@ export default async function AdminPage() {
     redirect("/login?next=/admin");
   }
 
-  if (!isAdmin(user)) {
+  if (!canManageGuides(user)) {
     redirect("/");
   }
 
-  const characterCount =
-    await prisma.character.count();
+  const staffCanSync = isAdmin(user);
+
+  const [characterCount, activity] =
+    await Promise.all([
+      staffCanSync
+        ? prisma.character.count()
+        : Promise.resolve(0),
+
+      getCommunityActivity(user),
+    ]);
 
   return (
     <main
@@ -63,7 +80,7 @@ export default async function AdminPage() {
               text-amber-300
             "
           >
-            Admin Console
+            Staff Console
           </p>
 
           <h1
@@ -76,7 +93,7 @@ export default async function AdminPage() {
               sm:text-4xl
             "
           >
-            Sync
+            Console
           </h1>
 
           <p
@@ -87,8 +104,8 @@ export default async function AdminPage() {
               text-slate-400
             "
           >
-            Run catalog maintenance tasks
-            from the server. Banners marked with{" "}
+            Run catalog maintenance tasks and keep the
+            community clean. Banners marked with{" "}
             <code className="text-amber-200">#manual</code>{" "}
             are kept untouched, and the banlist and
             Skills are synced from Duel Links Meta.
@@ -116,12 +133,41 @@ export default async function AdminPage() {
 
             {user.displayName?.trim() ||
               user.username}{" "}
-            · ADMIN
+            · {user.role}
           </span>
         </header>
 
-        <AdminSyncPanel
-          initialCharacterCount={characterCount}
+        {staffCanSync ? (
+          <AdminSyncPanel
+            initialCharacterCount={characterCount}
+          />
+        ) : (
+          <p
+            className="
+              rounded-xl
+              border
+              border-slate-700/60
+              bg-[#0B132B]
+              px-3
+              py-2.5
+              text-[10px]
+              leading-relaxed
+              text-slate-400
+            "
+          >
+            Catalog sync is reserved to administrators.
+            You can still moderate decks, comments and
+            registrations below.
+          </p>
+        )}
+
+        <AdminCommunityActivity
+          initialData={activity}
+          viewer={{
+            id: user.id,
+            username: user.username,
+            role: user.role,
+          }}
         />
       </div>
     </main>

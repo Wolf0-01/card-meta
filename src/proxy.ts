@@ -129,7 +129,8 @@ export async function proxy(
 
   if (
     isAdminPage(pathname) &&
-    session.role !== "ADMIN"
+    session.role !== "ADMIN" &&
+    session.role !== "EDITOR"
   ) {
     return NextResponse.redirect(
       new URL("/", request.url)
