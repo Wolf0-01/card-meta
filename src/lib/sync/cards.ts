@@ -1483,6 +1483,20 @@ export async function syncDlmCatalog(
     await loadOfficialAltArtRows(log);
 
   /*
+   * Los `dlmId` del endpoint `alternateArt=true` identifican
+   * las ilustraciones que nunca pueden ser el arte base. Sirve
+   * tanto para asignar `isDefault` como para reparar cartas
+   * cuyo `Card.image` quedó apuntando a un ALT.
+   */
+  const officialAltArtIds = new Set(
+    officialAltArtRows.flatMap((row) => {
+      const dlmId = getString(row._id);
+
+      return dlmId ? [dlmId] : [];
+    })
+  );
+
+  /*
    * Se conservan todas las filas Speed (no solo la
    * representativa) para restaurar los artes alternativos.
    */
@@ -1632,24 +1646,19 @@ export async function syncDlmCatalog(
     card: NormalizedCard,
     format: "speed" | "rush"
   ) {
-    const existing = findExisting(card, format);
-
     /*
-     * En modo rápido una carta antigua puede aparecer solo
-     * por su arte alternativo reciente (por ejemplo I:P
-     * Masquerena). Esa fila no debe sustituir la imagen ni
-     * los datos base de la carta; el ALT se sincroniza aparte
-     * en `CardAltArt`.
+     * Las filas `alternateArt` solo alimentan `CardAltArt`.
+     * Nunca deben crear ni modificar la carta base: la imagen,
+     * la obtención y el resto de metadatos pertenecen siempre
+     * a la fila no alternativa original.
      */
-    if (
-      format === "speed" &&
-      card.alternateArt &&
-      existing
-    ) {
+    if (card.alternateArt) {
       unchanged += 1;
 
       return;
     }
+
+    const existing = findExisting(card, format);
 
     const ygoproId = resolveYgoproId(
       existing,
@@ -1931,16 +1940,21 @@ export async function syncDlmCatalog(
       const ordered = sortEntries(entries);
 
       /*
-       * El arte base debe ser siempre una fila no alternativa.
-       * En modo rápido puede que la única fila reciente sea un
-       * ALT: en ese caso no se marca ninguna variante como
-       * default y se conserva el default que ya tuviera la BD.
+       * El arte base debe ser siempre una fila que no venga
+       * del endpoint `alternateArt=true`. En modo rápido puede
+       * que la única fila reciente sea un ALT: en ese caso no
+       * se marca ninguna variante como default y se conserva el
+       * default que ya tuviera la BD.
        */
       const base =
         ordered.find(
           (entry) =>
             entry.dlmId === baseDlmId &&
-            !entry.alternateArt
+            !officialAltArtIds.has(entry.dlmId)
+        ) ??
+        ordered.find(
+          (entry) =>
+            !officialAltArtIds.has(entry.dlmId)
         ) ??
         ordered.find(
           (entry) => !entry.alternateArt
@@ -1994,6 +2008,158 @@ export async function syncDlmCatalog(
       result.altArts = altArtRows.length;
     } else {
       result.altArts = 0;
+    }
+
+    /*
+     * Reparación automática: sincronizaciones anteriores podían
+     * dejar `Card.image` apuntando a una ilustración ALT. Aquí
+     * se busca la fila que no pertenece al endpoint
+     * `alternateArt=true` (la base real) y se restaura tanto la
+     * imagen como el flag `isDefault`.
+     */
+    const cardsWithAltArts =
+      await prisma.card.findMany({
+        where: {
+          format: "speed",
+
+          altArts: {
+            some: {},
+          },
+        },
+
+        select: {
+          id: true,
+
+          image: true,
+
+          altArts: {
+            select: {
+              id: true,
+
+              dlmId: true,
+
+              image: true,
+
+              isDefault: true,
+            },
+          },
+        },
+      });
+
+    const imageRepairs: {
+      id: number;
+      image: string;
+    }[] = [];
+
+    const defaultRepairs: {
+      cardId: number;
+      baseArtId: string;
+    }[] = [];
+
+    for (const card of cardsWithAltArts) {
+      const baseArts = card.altArts.filter(
+        (art) =>
+          !officialAltArtIds.has(art.dlmId)
+      );
+
+      if (baseArts.length === 0) {
+        continue;
+      }
+
+      const baseArt =
+        baseArts.find(
+          (art) => art.image === card.image
+        ) ??
+        baseArts.find((art) => art.isDefault) ??
+        baseArts[0];
+
+      const baseImage = buildImageUrl(
+        baseArt.dlmId
+      );
+
+      if (card.image !== baseImage) {
+        imageRepairs.push({
+          id: card.id,
+
+          image: baseImage,
+        });
+      }
+
+      const hasForeignDefault =
+        card.altArts.some(
+          (art) =>
+            art.isDefault &&
+            art.id !== baseArt.id
+        );
+
+      if (
+        !baseArt.isDefault ||
+        hasForeignDefault
+      ) {
+        defaultRepairs.push({
+          cardId: card.id,
+
+          baseArtId: baseArt.id,
+        });
+      }
+    }
+
+    if (imageRepairs.length > 0) {
+      log(
+        `🩹 Restaurando imagen base de ${imageRepairs.length} carta(s)…`
+      );
+
+      await runWriteBatches(
+        imageRepairs,
+        (batch) =>
+          prisma.$transaction(
+            batch.map((repair) =>
+              prisma.card.update({
+                where: {
+                  id: repair.id,
+                },
+
+                data: {
+                  image: repair.image,
+                },
+              })
+            )
+          )
+      );
+    }
+
+    if (defaultRepairs.length > 0) {
+      log(
+        `🩹 Normalizando arte por defecto de ${defaultRepairs.length} carta(s)…`
+      );
+
+      await runWriteBatches(
+        defaultRepairs,
+        (batch) =>
+          prisma.$transaction(
+            batch.flatMap((repair) => [
+              prisma.cardAltArt.updateMany({
+                where: {
+                  cardId: repair.cardId,
+                },
+
+                data: {
+                  isDefault: false,
+                },
+              }),
+
+              prisma.cardAltArt.update({
+                where: {
+                  id: repair.baseArtId,
+                },
+
+                data: {
+                  isDefault: true,
+                },
+              }),
+            ])
+          )
+      );
     }
   }
 
@@ -2294,13 +2460,18 @@ export async function syncSpeedAltArts(
 
     const ordered = sortEntries(entries);
 
-    const base =
-      ordered.find((entry) => !entry.alternateArt) ??
-      ordered[0];
-
-    const baseKonamiId = getNumericId(
-      base.konamiId
+    /*
+     * Solo una fila no alternativa puede ser el arte base.
+     * Si el endpoint no trae la fila base, se conserva la que
+     * ya tenga la carta y no se toca `Card.image`.
+     */
+    const base = ordered.find(
+      (entry) => !entry.alternateArt
     );
+
+    const baseKonamiId = base
+      ? getNumericId(base.konamiId)
+      : null;
 
     const owner =
       baseKonamiId !== null
@@ -2320,7 +2491,7 @@ export async function syncSpeedAltArts(
     );
 
     log(
-      `      base ${base.dlmId} · ygoproId ${card.ygoproId} → ${ygoproId}`
+      `      base ${base?.dlmId ?? "sin fila base"} · ygoproId ${card.ygoproId} → ${ygoproId}`
     );
 
     if (!dryRun) {
@@ -2330,7 +2501,9 @@ export async function syncSpeedAltArts(
         data: {
           format: "speed",
           ygoproId,
-          image: buildImageUrl(base.dlmId),
+          ...(base
+            ? { image: buildImageUrl(base.dlmId) }
+            : {}),
         },
       });
     }
