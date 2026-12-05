@@ -9,20 +9,20 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   ArrowRight,
-  BarChart3,
   BookOpen,
   Sparkles,
+  UserRound,
 } from "lucide-react";
 
 import RelatedCardTile from "@/components/cards/RelatedCardTile";
 
 import Container from "@/components/ui/Container";
 
-import {
-  getPublicDecksBySkill,
-} from "@/lib/decks";
-
 import { getDuelFormatLabel } from "@/lib/duelFormat";
+
+import {
+  getSkillCharacterLinks,
+} from "@/lib/skills/characterLinks";
 
 import {
   getMentionedCards,
@@ -36,14 +36,6 @@ interface SkillPageProps {
   params: Promise<{
     slug: string;
   }>;
-}
-
-function slugifyArchetype(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
 }
 
 export async function generateMetadata({
@@ -61,7 +53,8 @@ export async function generateMetadata({
 
   const description =
     skill.description.trim().slice(0, 160) ||
-    skill.name + " Skill details, character and deck breakdown.";
+    skill.name +
+    " Skill details, characters and mentioned cards.";
 
   return {
     title: skill.name + " | Skills | Card Meta",
@@ -81,14 +74,14 @@ export default async function SkillPage({
     notFound();
   }
 
-  const [recentDecks, mentionedCards] =
+  const [mentionedCards, characterLinks] =
     await Promise.all([
-      getPublicDecksBySkill(
-        skill.name,
-        24
+      getMentionedCards(
+        skill.description,
+        skill.format
       ),
 
-      getMentionedCards(skill.description),
+      getSkillCharacterLinks(skill.characters),
     ]);
 
   const formatLabel =
@@ -96,43 +89,6 @@ export default async function SkillPage({
 
   const decksHref =
     "/decks?skill=" + encodeURIComponent(skill.name);
-
-  const archetypeMap = new Map<
-    string,
-    { name: string; slug: string; count: number }
-  >();
-
-  for (const deck of recentDecks) {
-    const rawName = deck.archetype?.name?.trim();
-
-    if (!rawName) {
-      continue;
-    }
-
-    const archSlug =
-      deck.archetype?.slug?.trim() ||
-      slugifyArchetype(rawName);
-
-    if (!archSlug) {
-      continue;
-    }
-
-    const existing = archetypeMap.get(archSlug);
-
-    if (existing) {
-      existing.count += 1;
-    } else {
-      archetypeMap.set(archSlug, {
-        name: rawName,
-        slug: archSlug,
-        count: 1,
-      });
-    }
-  }
-
-  const breakdowns = [...archetypeMap.values()].sort(
-    (a, b) => b.count - a.count
-  );
 
   return (
     <main className="min-h-screen bg-[#070D1F] px-3 py-5 text-slate-100 sm:px-6 sm:py-7">
@@ -255,43 +211,57 @@ export default async function SkillPage({
           </section>
         )}
 
-        <section className="space-y-3">
-          <div className="flex items-center gap-2 border-b border-slate-800 pb-2">
-            <BarChart3 className="h-4 w-4 text-sky-300" />
+        <section className="overflow-hidden rounded-xl border border-slate-700/60 bg-[#0B132B] ring-1 ring-inset ring-white/5">
+          <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-2.5">
+            <UserRound className="h-4 w-4 text-violet-300" />
 
             <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-200">
-              Deck Breakdown
+              Characters
             </h2>
+
+            {characterLinks.length > 0 && (
+              <span className="ml-auto text-[9px] font-black tabular-nums text-slate-500">
+                {characterLinks.length}{" "}
+                {characterLinks.length === 1
+                  ? "character"
+                  : "characters"}
+              </span>
+            )}
           </div>
 
-          {breakdowns.length > 0 ? (
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              {breakdowns.map((item) => (
-                <Link
-                  key={item.slug}
-                  href={"/decks/breakdown/" + item.slug}
-                  className="group flex items-center justify-between gap-3 rounded-xl border border-slate-700/70 bg-[#0B132B] px-4 py-3 transition-colors hover:border-sky-400/60 hover:bg-[#101C3D]"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-black text-sky-300 transition-colors group-hover:text-white">
-                      {item.name} Deck Breakdown
-                    </p>
+          <div className="p-3">
+            {characterLinks.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                {characterLinks.map((character) =>
+                  character.slug ? (
+                    <Link
+                      key={character.name}
+                      href={
+                        "/characters/" +
+                        character.slug
+                      }
+                      className="group inline-flex items-center gap-1.5 rounded-lg border border-slate-700/70 bg-[#070D1F] px-3 py-1.5 text-xs font-bold text-sky-300 transition-colors hover:border-sky-400/60 hover:text-white"
+                    >
+                      {character.name}
 
-                    <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
-                      {item.count}{" "}
-                      {item.count === 1 ? "deck" : "decks"} using this Skill
-                    </p>
-                  </div>
-
-                  <ArrowRight className="h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-300" />
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-xl border border-dashed border-slate-700/70 bg-[#0B132B]/60 px-3 py-5 text-center text-xs text-slate-500">
-              No deck breakdowns have used this Skill yet.
-            </p>
-          )}
+                      <ArrowRight className="h-3 w-3 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-300" />
+                    </Link>
+                  ) : (
+                    <span
+                      key={character.name}
+                      className="inline-flex items-center rounded-lg border border-dashed border-slate-700/70 bg-[#070D1F] px-3 py-1.5 text-xs font-bold text-slate-300"
+                    >
+                      {character.name}
+                    </span>
+                  )
+                )}
+              </div>
+            ) : (
+              <p className="rounded-lg border border-dashed border-slate-700/70 bg-[#070D1F]/60 px-3 py-4 text-center text-xs font-semibold text-slate-400">
+                All Characters (Archive Skill)
+              </p>
+            )}
+          </div>
         </section>
       </Container>
     </main>

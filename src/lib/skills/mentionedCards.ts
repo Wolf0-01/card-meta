@@ -6,6 +6,8 @@ import { mapPrismaCardPreview } from "@/lib/mappers/cardMapper";
 
 import { prisma } from "@/lib/prisma";
 
+import { normalizeDuelFormat } from "@/lib/duelFormat";
+
 import type {
   CardPreviewData,
 } from "@/types/CardPreviewData";
@@ -63,10 +65,15 @@ function cardNameKey(name: string): string {
  * Busca en `prisma.card` las cartas cuyo nombre coincida
  * exactamente (sin distinguir mayúsculas) con alguno de
  * los nombres entre comillas de la descripción.
+ *
+ * La búsqueda se limita al formato de la Skill para no
+ * mezclar cartas de Speed Duel y Rush Duel con el mismo
+ * nombre.
  */
 export const getMentionedCards = cache(
   async (
-    description: string
+    description: string,
+    format: string
   ): Promise<CardPreviewData[]> => {
     const names =
       extractQuotedCardNames(description);
@@ -81,6 +88,8 @@ export const getMentionedCards = cache(
           in: names,
           mode: "insensitive",
         },
+
+        format: normalizeDuelFormat(format),
       },
 
       select: MENTIONED_CARD_SELECT,
