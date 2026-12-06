@@ -1,3 +1,4 @@
+import Logo from "./Logo";
 "use client";
 
 import { useState } from "react";
