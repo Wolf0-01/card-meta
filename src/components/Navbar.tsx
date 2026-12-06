@@ -72,7 +72,7 @@ export default function Navbar() {
             onClick={() => setMobileOpen(false)}
             className="hidden shrink-0 text-2xl font-extrabold tracking-wide text-foreground transition-colors duration-200 hover:text-primary md:inline-block"
           >
-            Card Meta
+            <Logo className="h-8 w-auto" />
           </Link>
         </div>
 
@@ -82,7 +82,7 @@ export default function Navbar() {
           onClick={() => setMobileOpen(false)}
           className="text-lg font-extrabold tracking-wide text-foreground transition-colors duration-200 hover:text-primary md:hidden"
         >
-          Card Meta
+            <Logo className="h-8 w-auto" />
         </Link>
 
         {/* Navegación central en escritorio */}
