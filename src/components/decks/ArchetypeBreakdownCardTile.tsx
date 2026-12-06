@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 
-import Link from "next/link";
-
 import {
   useEffect,
   useState,
 } from "react";
+
+import {
+  Check,
+} from "lucide-react";
 
 import CardHoverTooltip, {
   type TooltipAnchor,
@@ -22,50 +24,41 @@ import {
   RARITY_STYLES,
 } from "@/components/cards/cardRarity";
 
-import type { ArchetypeBreakdownCard } from "@/lib/decks";
+import type { DeckCardInfo } from "@/types/deck";
 
 interface ArchetypeBreakdownCardTileProps {
-  entry: ArchetypeBreakdownCard;
-}
+  card: DeckCardInfo;
 
-const COPY_SEGMENTS = [
-  {
-    key: "rate1x",
-    label: "1x",
-    className: "bg-sky-500",
-  },
-  {
-    key: "rate2x",
-    label: "2x",
-    className: "bg-cyan-400",
-  },
-  {
-    key: "rate3x",
-    label: "3x",
-    className: "bg-emerald-400",
-  },
-] as const;
+  /** Cantidad modal entre los mazos del arquetipo. */
+  copies: number;
+
+  /** Porcentaje real de inclusión. */
+  percentage: number;
+
+  /** Solo ADMIN y EDITOR pueden usar la carta como filtro. */
+  interactive: boolean;
+
+  selected: boolean;
+
+  onToggle: () => void;
+}
 
 /**
  * Miniatura de carta del DECK BREAKDOWN.
  *
- * Reproduce el estilo de Duel Links Meta: enlace a la ficha
- * de la carta, pestaña de rareza, insignia de banlist,
- * tooltip al pasar el mouse, porcentaje principal, copia
- * recomendada y una barra segmentada con el desglose real de
- * 1x / 2x / 3x.
+ * Reproduce el estilo de Duel Links Meta: pestaña de rareza,
+ * insignia de banlist, tooltip al pasar el mouse y una franja
+ * inferior oscura con la cantidad modal y el porcentaje de
+ * inclusión (`3x in 100%`).
  */
 export default function ArchetypeBreakdownCardTile({
-  entry,
+  card,
+  copies,
+  percentage,
+  interactive,
+  selected,
+  onToggle,
 }: ArchetypeBreakdownCardTileProps) {
-  const {
-    card,
-    zone,
-    inclusionRate,
-    recommendedCopies,
-    copyBreakdown,
-  } = entry;
-
   const [anchor, setAnchor] =
     useState<TooltipAnchor | null>(null);
 
@@ -76,19 +69,7 @@ export default function ArchetypeBreakdownCardTile({
 
   const rarityStyle = RARITY_STYLES[rarity];
 
-  const activeCopies = COPY_SEGMENTS.filter(
-    (segment) => copyBreakdown[segment.key] > 0
-  ).reverse();
-
-  const copySummary =
-    activeCopies.length > 0
-      ? activeCopies
-          .map(
-            (segment) =>
-              `${segment.label} ${copyBreakdown[segment.key]}%`
-          )
-          .join(" · ")
-      : "No copies recorded";
+  const inclusion = `${copies}x in ${percentage}%`;
 
   function showTooltip() {
     const rect =
@@ -146,13 +127,167 @@ export default function ArchetypeBreakdownCardTile({
     };
   }, [anchor]);
 
+  const content = (
+    <>
+      <span
+        className={`
+          relative
+          block
+          aspect-[59/86]
+          overflow-hidden
+          rounded-lg
+          border
+          bg-slate-800
+          transition-colors
+          ${
+            selected
+              ? "border-blue-400 ring-2 ring-blue-400/60"
+              : interactive
+                ? "border-slate-700 group-hover:border-blue-400/80 group-focus-visible:border-blue-400/80"
+                : "border-slate-700"
+          }
+        `}
+      >
+        {card.image ? (
+          <Image
+            src={card.image}
+            alt={card.name}
+            fill
+            sizes="(max-width: 640px) 22vw, 96px"
+            className={`
+              object-cover
+              ${
+                interactive
+                  ? "transition-transform duration-200 group-hover:scale-[1.04]"
+                  : ""
+              }
+            `}
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="
+              flex
+              h-full
+              w-full
+              items-center
+              justify-center
+              text-[9px]
+              font-black
+              text-slate-500
+            "
+          >
+            {rarity}
+          </span>
+        )}
+
+        <span
+          aria-hidden
+          className={`absolute inset-x-0 top-0 h-[2px] ${rarityStyle.strip}`}
+        />
+
+        {card.banlistStatus && (
+          <span className="absolute left-0.5 top-1 z-10 flex">
+            <BanlistBadge
+              status={card.banlistStatus}
+              size="sm"
+            />
+          </span>
+        )}
+
+        {selected && (
+          <span
+            aria-hidden
+            className="
+              absolute
+              inset-0
+              flex
+              items-center
+              justify-center
+              bg-blue-950/45
+            "
+          >
+            <span
+              className="
+                flex
+                h-6
+                w-6
+                items-center
+                justify-center
+                rounded-full
+                border
+                border-blue-300/70
+                bg-blue-500
+                text-white
+                shadow-lg
+              "
+            >
+              <Check className="h-3.5 w-3.5" />
+            </span>
+          </span>
+        )}
+
+        <span
+          className="
+            absolute
+            inset-x-0
+            bottom-0
+            bg-slate-950/90
+            px-1
+            py-1
+            text-center
+            text-[9px]
+            font-black
+            leading-none
+            tabular-nums
+            tracking-wide
+            text-slate-100
+            backdrop-blur-sm
+          "
+        >
+          {inclusion}
+        </span>
+      </span>
+
+      <RarityBadge
+        rarity={rarity}
+        size="xs"
+        className="absolute -top-2 right-0 z-10"
+      />
+    </>
+  );
+
+  if (!interactive) {
+    return (
+      <>
+        <div
+          ref={setElement}
+          onMouseEnter={showTooltip}
+          onMouseLeave={hideTooltip}
+          title={`${card.name} · ${inclusion}`}
+          className="relative block min-w-0"
+        >
+          {content}
+        </div>
+
+        {anchor && (
+          <CardHoverTooltip
+            card={card}
+            anchor={anchor}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <>
-      <Link
+      <button
         ref={setElement}
-        href={`/cards/${card.slug}`}
-        title={`${card.name} · ${inclusionRate}% · ${recommendedCopies}x recommended`}
-        aria-label={`${card.name}, included in ${inclusionRate}% of decks, ${recommendedCopies}x recommended`}
+        type="button"
+        onClick={onToggle}
+        aria-pressed={selected}
+        title={`${card.name} · ${inclusion}`}
         onMouseEnter={showTooltip}
         onMouseLeave={hideTooltip}
         onFocus={showTooltip}
@@ -162,146 +297,12 @@ export default function ArchetypeBreakdownCardTile({
           relative
           block
           min-w-0
+          text-left
           outline-none
         "
       >
-        <span
-          className="
-            relative
-            block
-            aspect-[59/86]
-            overflow-hidden
-            rounded-lg
-            border
-            border-slate-700
-            bg-slate-800
-            transition-colors
-            group-hover:border-blue-400/80
-            group-focus-visible:border-blue-400/80
-          "
-        >
-          {card.image ? (
-            <Image
-              src={card.image}
-              alt={card.name}
-              fill
-              sizes="(max-width: 640px) 22vw, 96px"
-              className="
-                object-cover
-                transition-transform
-                duration-200
-                group-hover:scale-[1.04]
-              "
-            />
-          ) : (
-            <span
-              aria-hidden
-              className="
-                flex
-                h-full
-                w-full
-                items-center
-                justify-center
-                text-[9px]
-                font-black
-                text-slate-500
-              "
-            >
-              {rarity}
-            </span>
-          )}
-
-          <span
-            aria-hidden
-            className={`absolute inset-x-0 top-0 h-[2px] ${rarityStyle.strip}`}
-          />
-
-          {card.banlistStatus && (
-            <span className="absolute left-0.5 top-1 z-10 flex">
-              <BanlistBadge
-                status={card.banlistStatus}
-                size="sm"
-              />
-            </span>
-          )}
-
-          <RarityBadge
-            rarity={rarity}
-            size="xs"
-            className="absolute right-0.5 top-1 z-10"
-          />
-
-          <span
-            className="
-              absolute
-              inset-x-0
-              bottom-0
-              flex
-              items-end
-              justify-between
-              gap-1
-              bg-gradient-to-t
-              from-slate-950
-              via-slate-950/90
-              to-transparent
-              px-1.5
-              pb-1.5
-              pt-5
-            "
-          >
-            <span className="text-[12px] font-black leading-none tabular-nums tracking-tight text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-              {inclusionRate}%
-            </span>
-
-            <span className="shrink-0 rounded bg-amber-400 px-1 py-0.5 text-[8px] font-black leading-none text-slate-950 shadow-[0_0_8px_rgba(251,191,36,0.45)]">
-              {recommendedCopies}x
-            </span>
-          </span>
-        </span>
-
-        <span className="mt-1 block min-w-0">
-          <span className="block truncate text-[9px] font-bold leading-tight text-slate-300 transition-colors group-hover:text-white">
-            {card.name}
-          </span>
-
-          <span
-            aria-hidden
-            className="mt-1 flex h-1 w-full overflow-hidden rounded-full bg-slate-800"
-          >
-            {COPY_SEGMENTS.map((segment) => {
-              const value =
-                copyBreakdown[segment.key];
-
-              if (value <= 0) {
-                return null;
-              }
-
-              return (
-                <span
-                  key={segment.key}
-                  className={segment.className}
-                  style={{ width: `${value}%` }}
-                />
-              );
-            })}
-          </span>
-
-          <span className="mt-0.5 flex items-center justify-between gap-1">
-            <span
-              title={copySummary}
-              className="truncate text-[7px] font-bold uppercase tracking-[0.06em] text-slate-500"
-            >
-              {copySummary}
-            </span>
-
-            {zone === "extra" && (
-              <span className="shrink-0 text-[7px] font-black uppercase tracking-[0.1em] text-sky-400/80">
-                Extra
-              </span>
-            )}
-          </span>
-        </span>
-      </Link>
+        {content}
+      </button>
 
       {anchor && (
         <CardHoverTooltip

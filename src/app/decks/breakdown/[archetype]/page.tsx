@@ -112,18 +112,10 @@ export default async function ArchetypeBreakdownPage({
             </h1>
 
             <p className="max-w-xl text-[11px] leading-relaxed text-slate-400">
-              {"Deck Statistics · " +
-                breakdown.totalDecks +
-                " analyzed " +
-                (breakdown.totalDecks === 1
-                  ? "deck"
-                  : "decks") +
-                " · Average Main Deck: " +
-                breakdown.averageMainDeckSize +
+              {"Deck Statistics · Average size: " +
+                breakdown.averageSize +
                 " " +
-                (breakdown.averageMainDeckSize === 1
-                  ? "card"
-                  : "cards")}
+                (breakdown.averageSize === 1 ? "card" : "cards")}
             </p>
           </div>
         </header>
