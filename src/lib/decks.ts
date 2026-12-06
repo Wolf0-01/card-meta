@@ -13,6 +13,11 @@ import {
 import { pickDeckEmblem } from "@/lib/decks/emblem";
 
 import {
+  buildArchetypeBreakdownStats,
+  type ArchetypeBreakdown,
+} from "@/lib/decks/archetypeBreakdown";
+
+import {
   normalizeDuelFormat,
   type DuelFormat,
 } from "@/lib/duelFormat";
@@ -610,159 +615,6 @@ export interface PublicDeckArchetypeGroup {
   tier: string | null;
 }
 
-export interface ArchetypeBreakdownSkill {
-  name: string;
-
-  deckCount: number;
-
-  percentage: number;
-}
-
-export interface ArchetypeBreakdownCard {
-  /** Información completa para la miniatura y el tooltip. */
-  card: MetaDeck["cards"][number]["card"];
-
-  /** Número de mazos que incluyen al menos una copia. */
-  deckCount: number;
-
-  /** Porcentaje real de inclusión entre los mazos públicos. */
-  percentage: number;
-
-  /** Cantidad modal: 1x, 2x o 3x. */
-  copies: number;
-}
-
-export interface ArchetypeBreakdown {
-  archetype: string;
-
-  deckCount: number;
-
-  /** Media de cartas del Main Deck entre los mazos públicos. */
-  averageSize: number;
-
-  mainDeck: ArchetypeBreakdownCard[];
-
-  extraDeck: ArchetypeBreakdownCard[];
-
-  /** Ranking completo de Skills por uso. */
-  skills: ArchetypeBreakdownSkill[];
-
-  /** Mazo destacado para el bloque Sample Deck. */
-  sampleDeck: MetaDeck | null;
-}
-
-const MAIN_DECK_BREAKDOWN_LIMIT = 18;
-
-const EXTRA_DECK_BREAKDOWN_LIMIT = 8;
-
-/**
- * Agrupa las cartas de una zona y calcula su cantidad modal
- * y su porcentaje real de inclusión.
- */
-function buildCardBreakdown(
-  decks: MetaDeck[],
-  zone: "main" | "extra",
-  limit: number
-): ArchetypeBreakdownCard[] {
-  const usage = new Map<
-    number,
-    {
-      card: MetaDeck["cards"][number]["card"];
-
-      deckCount: number;
-
-      quantityCounts: Map<number, number>;
-    }
-  >();
-
-  for (const deck of decks) {
-    const quantities = new Map<
-      number,
-      {
-        card: MetaDeck["cards"][number]["card"];
-
-        quantity: number;
-      }
-    >();
-
-    for (const deckCard of deck.cards) {
-      if (deckCard.zone !== zone) {
-        continue;
-      }
-
-      const current = quantities.get(
-        deckCard.card.id
-      );
-
-      if (current) {
-        current.quantity += deckCard.quantity;
-      } else {
-        quantities.set(deckCard.card.id, {
-          card: deckCard.card,
-
-          quantity: deckCard.quantity,
-        });
-      }
-    }
-
-    for (const [cardId, { card, quantity }] of quantities) {
-      const current = usage.get(cardId);
-
-      if (current) {
-        current.deckCount += 1;
-
-        current.quantityCounts.set(
-          quantity,
-          (current.quantityCounts.get(quantity) ??
-            0) + 1
-        );
-
-        continue;
-      }
-
-      usage.set(cardId, {
-        card,
-
-        deckCount: 1,
-
-        quantityCounts: new Map([[quantity, 1]]),
-      });
-    }
-  }
-
-  return [...usage.values()]
-    .sort(
-      (a, b) =>
-        b.deckCount - a.deckCount ||
-        a.card.name.localeCompare(b.card.name)
-    )
-    .slice(0, limit)
-    .map(({ card, deckCount, quantityCounts }) => {
-      /*
-       * Cantidad modal. En caso de empate se prefiere la
-       * cantidad mayor para reflejar la lista más completa.
-       */
-      const copies =
-        [...quantityCounts.entries()].sort(
-          (a, b) =>
-            b[1] - a[1] ||
-            b[0] - a[0]
-        )[0]?.[0] ?? 1;
-
-      return {
-        card,
-
-        deckCount,
-
-        percentage: Math.round(
-          (deckCount / decks.length) * 100
-        ),
-
-        copies,
-      };
-    });
-}
-
 /**
  * Elige el mazo del bloque Sample Deck: primero los
  * verificados de Torneo, después KoG y KC Cup, y como
@@ -816,10 +668,11 @@ function pickSampleDeck(
  * Desglose estadístico de un arquetipo calculado con los
  * mazos públicos reales de PostgreSQL.
  *
- * Separa Main Deck y Extra Deck, calcula la cantidad modal
- * de cada carta, su porcentaje real de inclusión, la media
- * de tamaño del Main Deck y el ranking completo de Skills.
- * Los porcentajes se recalculan en cada petición.
+ * Agrupa las cartas por nombre normalizado (uniendo variantes
+ * ALT), calcula la inclusión y el desglose de copias, separa
+ * Core Cards de Tech Cards, resume las Skills más usadas y
+ * obtiene la media del Main Deck. Los porcentajes se
+ * recalculan en cada petición y nunca dividen por cero.
  */
 export async function getArchetypeBreakdown(
   format: DuelFormat = "speed",
@@ -880,77 +733,16 @@ export async function getArchetypeBreakdown(
 
   const decks = rows.map(mapPrismaDeck);
 
-  const deckCount = decks.length;
-
-  if (deckCount === 0) {
+  if (decks.length === 0) {
     return null;
   }
 
-  const skillCounts = new Map<string, number>();
-
-  let mainDeckTotal = 0;
-
-  for (const deck of decks) {
-    const skill = deck.skill?.trim();
-
-    if (skill) {
-      skillCounts.set(
-        skill,
-        (skillCounts.get(skill) ?? 0) + 1
-      );
-    }
-
-    mainDeckTotal += deck.cards
-      .filter(
-        (deckCard) => deckCard.zone === "main"
-      )
-      .reduce(
-        (total, deckCard) =>
-          total + deckCard.quantity,
-        0
-      );
-  }
-
-  const skills: ArchetypeBreakdownSkill[] = [
-    ...skillCounts.entries(),
-  ]
-    .map(([name, count]) => ({
-      name,
-
-      deckCount: count,
-
-      percentage: Math.round(
-        (count / deckCount) * 100
-      ),
-    }))
-    .sort(
-      (a, b) =>
-        b.deckCount - a.deckCount ||
-        a.name.localeCompare(b.name)
-    );
+  const stats = buildArchetypeBreakdownStats(decks);
 
   return {
     archetype: getDeckArchetypeLabel(decks[0]),
 
-    deckCount,
-
-    averageSize: Math.round(
-      mainDeckTotal / deckCount
-    ),
-
-    mainDeck: buildCardBreakdown(
-      decks,
-      "main",
-      MAIN_DECK_BREAKDOWN_LIMIT
-    ),
-
-    extraDeck: buildCardBreakdown(
-      decks,
-      "extra",
-      EXTRA_DECK_BREAKDOWN_LIMIT
-    ),
-
-    skills,
+    ...stats,
 
     sampleDeck: pickSampleDeck(decks),
   };
@@ -1184,3 +976,12 @@ export async function getMetaSummary() {
 export type {
   DeckWithRelations,
 };
+
+export type {
+  ArchetypeBreakdown,
+  ArchetypeBreakdownCard,
+  ArchetypeBreakdownCopyBreakdown,
+  ArchetypeBreakdownSkill,
+  ArchetypeBreakdownStats,
+  ArchetypeBreakdownZone,
+} from "./decks/archetypeBreakdown";
