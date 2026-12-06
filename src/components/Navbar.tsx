@@ -67,11 +67,11 @@ export default function Navbar() {
             )}
           </button>
 
-          <Logo onClick={() => setMobileOpen(false)} wrapperClassName="hidden shrink-0 md:inline-flex" className="h-8 w-auto" />
+          <Logo onClick={() => setMobileOpen(false)} wrapperClassName="hidden shrink-0 md:inline-flex" className="h-10 w-auto lg:h-11" />
         </div>
 
         {/* Centro en móvil */}
-        <Logo onClick={() => setMobileOpen(false)} wrapperClassName="md:hidden" className="h-7 w-auto" />
+        <Logo onClick={() => setMobileOpen(false)} wrapperClassName="inline-flex md:hidden" className="h-9 w-auto" />
 
         {/* Navegación central en escritorio */}
         <div className="hidden items-center gap-8 md:flex">

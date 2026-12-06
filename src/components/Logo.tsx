@@ -7,15 +7,15 @@ interface LogoProps {
 }
 
 export default function Logo({
-  className = "h-8 w-auto",
-  wrapperClassName = "",
+  className = "h-10 w-auto",
+  wrapperClassName = "inline-flex",
   onClick,
 }: LogoProps) {
   return (
     <Link
       href="/"
       onClick={onClick}
-      className={`group inline-flex items-center focus:outline-none ${wrapperClassName}`}
+      className={`group items-center focus:outline-none ${wrapperClassName}`}
       aria-label="Card Meta Home"
     >
       <svg
