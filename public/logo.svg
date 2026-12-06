@@ -1,0 +1,22 @@
+<svg xmlns="http://w3.org" viewBox="0 0 365 72" fill="none">
+  <!-- Ícono: Dos cartas superpuestas con estrella de duelo -->
+  <g transform="translate(8, 6)">
+    <!-- Carta trasera inclinada -->
+    <g transform="rotate(-11 22 30)">
+      <rect x="4" y="4" width="36" height="52" rx="4" stroke="#0EA5E9" stroke-width="3.2" fill="#0B1120"/>
+      <polygon points="22,16 25,24 34,24 27,29 30,37 22,32 14,37 17,29 10,24 19,24" stroke="#0EA5E9" stroke-width="2" stroke-linejoin="round"/>
+    </g>
+    <!-- Carta delantera -->
+    <g transform="translate(15, 2) rotate(5 22 30)">
+      <rect x="4" y="4" width="36" height="52" rx="4" stroke="#0EA5E9" stroke-width="3.2" fill="#0B1120"/>
+      <!-- Estrella de 8 puntas estilo duelo -->
+      <polygon points="22,15 25,23 33,20 28,28 35,33 27,35 28,43 22,37 16,43 17,35 9,33 16,28 11,20 19,23" stroke="#0EA5E9" stroke-width="2.2" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- Texto: CARD (Blanco) + META (Azul eléctrico) -->
+  <text x="82" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-weight="900" font-size="40" letter-spacing="1.5">
+    <tspan fill="#FFFFFF">CARD</tspan>
+    <tspan fill="#0EA5E9" dx="8">META</tspan>
+  </text>
+</svg>

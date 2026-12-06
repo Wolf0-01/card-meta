@@ -66,24 +66,11 @@ export default function Navbar() {
               </svg>
             )}
           </button>
-
-          <Link
-            href="/"
-            onClick={() => setMobileOpen(false)}
-            className="hidden shrink-0 text-2xl font-extrabold tracking-wide text-foreground transition-colors duration-200 hover:text-primary md:inline-block"
-          >
-            <Logo className="h-8 w-auto" />
-          </Link>
+          <Logo onClick={() => setMobileOpen(false)} wrapperClassName="hidden shrink-0 md:inline-flex" className="h-8 w-auto" />
         </div>
 
-        {/* Centro en móvil: Logo Card Meta centrado estilo Duel Links Meta */}
-        <Link
-          href="/"
-          onClick={() => setMobileOpen(false)}
-          className="text-lg font-extrabold tracking-wide text-foreground transition-colors duration-200 hover:text-primary md:hidden"
-        >
-            <Logo className="h-8 w-auto" />
-        </Link>
+        {/* Centro en m�vil */}
+        <Logo onClick={() => setMobileOpen(false)} wrapperClassName="md:hidden" className="h-7 w-auto" />
 
         {/* Navegación central en escritorio */}
         <div className="hidden items-center gap-8 md:flex">
