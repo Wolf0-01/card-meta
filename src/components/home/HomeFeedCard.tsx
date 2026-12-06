@@ -51,11 +51,11 @@ export default function HomeFeedCard({
         group
         relative
         flex
-        h-28
+        h-[132px]
         flex-col
         justify-between
         overflow-hidden
-        rounded-xl
+        rounded-lg
         border
         border-slate-700/60
         bg-[#0B132B]
@@ -168,8 +168,7 @@ export default function HomeFeedCard({
           min-w-0
           flex-col
           justify-end
-          p-2.5
-          sm:mt-0
+          px-3 pb-2 pt-2.5 sm:mt-0
           sm:flex-1
           sm:justify-center
           sm:p-3
@@ -194,7 +193,7 @@ export default function HomeFeedCard({
           "
         >
           <span className="inline-flex items-center gap-1">
-            <CalendarDays className="h-2.5 w-2.5" />
+            <CalendarDays className="hidden h-2.5 w-2.5 sm:inline" />
 
             {formatDate(item.date)}
           </span>

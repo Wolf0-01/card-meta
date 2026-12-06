@@ -157,7 +157,7 @@ export default async function Home() {
               No tournaments or news published yet.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-2.5">
+            <div className="grid grid-cols-1 gap-2 sm:gap-2.5">
               {data.feed.map((item) => (
                 <HomeFeedCard
                   key={item.id}
