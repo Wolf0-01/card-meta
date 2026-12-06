@@ -26,7 +26,7 @@ export default async function Home() {
 
   return (
     <main className="min-h-screen bg-[#070D1F] px-3 py-5 text-slate-100 sm:px-6 sm:py-7">
-      <div className="mx-auto w-full max-w-6xl space-y-5">
+      <div className="mx-auto w-full max-w-4xl space-y-5">
         <header className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h1 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">
@@ -90,7 +90,7 @@ export default async function Home() {
         {/* Accesos rápidos en 2 columnas desde móvil */}
         <section
           aria-label="Quick links"
-          className="grid max-w-3xl grid-cols-2 gap-2"
+          className="grid grid-cols-2 gap-2"
         >
           <Link
             href="/decks/new"
