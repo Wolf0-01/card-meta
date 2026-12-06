@@ -17,19 +17,19 @@ const LABEL_STYLES: Record<
   string
 > = {
   TOURNAMENTS:
-    "border-blue-400/30 bg-blue-400/10 text-blue-200",
+    "border-blue-400/40 bg-slate-950/75 text-blue-200",
 
   UPDATES:
-    "border-emerald-400/30 bg-emerald-400/10 text-emerald-200",
+    "border-emerald-400/40 bg-slate-950/75 text-emerald-200",
 
   EVENTS:
-    "border-sky-400/30 bg-sky-400/10 text-sky-200",
+    "border-sky-400/40 bg-slate-950/75 text-sky-200",
 
   BOXES:
-    "border-violet-400/30 bg-violet-400/10 text-violet-200",
+    "border-violet-400/40 bg-slate-950/75 text-violet-200",
 
   BANLIST:
-    "border-amber-400/30 bg-amber-400/10 text-amber-200",
+    "border-amber-400/40 bg-slate-950/75 text-amber-200",
 };
 
 interface HomeFeedCardProps {
@@ -37,8 +37,9 @@ interface HomeFeedCardProps {
 }
 
 /**
- * Tarjeta del feed cronológico de la portada. Muestra únicamente
- * categoría, fecha y título para mantener la vista limpia.
+ * Tarjeta del feed cronológico de la portada.
+ * En móvil muestra un banner panorámico compacto con texto superpuesto;
+ * en escritorio mantiene la fila horizontal con miniatura lateral.
  */
 export default function HomeFeedCard({
   item,
@@ -48,8 +49,11 @@ export default function HomeFeedCard({
       href={item.href}
       className="
         group
+        relative
         flex
+        h-28
         flex-col
+        justify-between
         overflow-hidden
         rounded-xl
         border
@@ -63,20 +67,21 @@ export default function HomeFeedCard({
         hover:-translate-y-0.5
         hover:border-blue-400/70
         hover:shadow-[0_0_28px_rgba(59,130,246,0.18)]
+        sm:h-auto
         sm:flex-row
       "
     >
       <div
         className="
-          relative
-          aspect-[16/9]
-          w-full
-          shrink-0
+          absolute
+          inset-0
           overflow-hidden
           bg-[#070D1F]
-          sm:aspect-auto
+          sm:relative
+          sm:inset-auto
           sm:min-h-[84px]
           sm:w-48
+          sm:shrink-0
           sm:self-stretch
         "
       >
@@ -108,10 +113,13 @@ export default function HomeFeedCard({
                 absolute
                 inset-0
                 bg-gradient-to-t
-                from-[#0B132B]
-                via-transparent
+                from-[#070D1F]/95
+                via-[#070D1F]/45
                 to-transparent
                 sm:bg-gradient-to-r
+                sm:from-transparent
+                sm:via-transparent
+                sm:to-[#0B132B]
               "
             />
           </>
@@ -131,12 +139,13 @@ export default function HomeFeedCard({
             absolute
             left-2.5
             top-2.5
+            z-10
             inline-flex
             items-center
             gap-1
             rounded
             border
-            px-1.5
+            px-2
             py-0.5
             text-[8px]
             font-black
@@ -150,9 +159,26 @@ export default function HomeFeedCard({
         </span>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-center p-3">
+      <div
+        className="
+          relative
+          z-10
+          mt-auto
+          flex
+          min-w-0
+          flex-col
+          justify-end
+          p-2.5
+          sm:mt-0
+          sm:flex-1
+          sm:justify-center
+          sm:p-3
+        "
+      >
         <div
           className="
+            order-2
+            mt-0.5
             flex
             items-center
             justify-between
@@ -161,7 +187,10 @@ export default function HomeFeedCard({
             font-bold
             uppercase
             tracking-[0.12em]
-            text-slate-500
+            text-slate-300
+            sm:order-1
+            sm:mt-0
+            sm:text-slate-500
           "
         >
           <span className="inline-flex items-center gap-1">
@@ -173,7 +202,7 @@ export default function HomeFeedCard({
           <span
             aria-hidden
             className="
-              flex
+              hidden
               h-5
               w-5
               shrink-0
@@ -187,6 +216,7 @@ export default function HomeFeedCard({
               transition-colors
               group-hover:border-blue-400/60
               group-hover:text-blue-200
+              sm:flex
             "
           >
             <ArrowUpRight className="h-3 w-3" />
@@ -195,14 +225,24 @@ export default function HomeFeedCard({
 
         <h3
           className="
-            mt-1
-            line-clamp-2
+            order-1
+            line-clamp-1
             text-sm
             font-black
-            leading-snug
+            uppercase
+            leading-tight
+            tracking-tight
             text-white
+            drop-shadow-sm
             transition-colors
             group-hover:text-blue-100
+            sm:order-2
+            sm:mt-1
+            sm:line-clamp-2
+            sm:normal-case
+            sm:leading-snug
+            sm:tracking-normal
+            sm:drop-shadow-none
           "
         >
           {item.title}
