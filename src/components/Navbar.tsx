@@ -1,5 +1,5 @@
-import Logo from "./Logo";
 "use client";
+import Logo from "./Logo";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -66,10 +66,11 @@ export default function Navbar() {
               </svg>
             )}
           </button>
+
           <Logo onClick={() => setMobileOpen(false)} wrapperClassName="hidden shrink-0 md:inline-flex" className="h-8 w-auto" />
         </div>
 
-        {/* Centro en m�vil */}
+        {/* Centro en móvil */}
         <Logo onClick={() => setMobileOpen(false)} wrapperClassName="md:hidden" className="h-7 w-auto" />
 
         {/* Navegación central en escritorio */}
