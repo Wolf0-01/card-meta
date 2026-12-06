@@ -1,13 +1,24 @@
 <svg xmlns="http://w3.org" viewBox="0 0 72 72" fill="none">
+  <defs>
+    <filter id="icon-glow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="2.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
   <rect width="72" height="72" rx="16" fill="#070D1F" />
-  <g transform="translate(8, 6)">
+  <g transform="translate(8, 6)" filter="url(#icon-glow)">
     <g transform="rotate(-11 22 30)">
-      <rect x="4" y="4" width="36" height="52" rx="4" fill="#020617" stroke="#0EA5E9" stroke-width="3.2" />
-      <polygon points="22,16 25,24 34,24 27,29 30,37 22,32 14,37 17,29 10,24 19,24" stroke="#0EA5E9" stroke-width="2" stroke-linejoin="round" />
+      <rect x="4" y="4" width="36" height="52" rx="4.5" fill="#020617" stroke="#38BDF8" stroke-width="2.4" />
+      <rect x="8.2" y="8.2" width="27.6" height="43.6" rx="2.2" stroke="#0EA5E9" stroke-opacity="0.85" stroke-width="1.25" />
+      <polygon points="22,16 25,24 34,24 27,29 30,37 22,32 14,37 17,29 10,24 19,24" fill="#38BDF8" fill-opacity="0.3" stroke="#7DD3FC" stroke-width="1.6" stroke-linejoin="round" />
     </g>
     <g transform="translate(15, 2) rotate(5 22 30)">
-      <rect x="4" y="4" width="36" height="52" rx="4" fill="#020617" stroke="#0EA5E9" stroke-width="3.2" />
-      <polygon points="22,15 25,23 33,20 28,28 35,33 27,35 28,43 22,37 16,43 17,35 9,33 16,28 11,20 19,23" stroke="#0EA5E9" stroke-width="2.2" stroke-linejoin="round" />
+      <rect x="4" y="4" width="36" height="52" rx="4.5" fill="#020617" stroke="#38BDF8" stroke-width="2.5" />
+      <rect x="8.2" y="8.2" width="27.6" height="43.6" rx="2.2" stroke="#0EA5E9" stroke-opacity="0.9" stroke-width="1.25" />
+      <polygon points="22,15 25,23 33,20 28,28 35,33 27,35 28,43 22,37 16,43 17,35 9,33 16,28 11,20 19,23" fill="#7DD3FC" fill-opacity="0.45" stroke="#BAE6FD" stroke-width="1.7" stroke-linejoin="round" />
     </g>
   </g>
 </svg>
