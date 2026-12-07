@@ -14,6 +14,7 @@ const navigation = [
   { href: "/tournaments", label: "Tournaments" },
   { href: "/guides", label: "Guides" },
   { href: "/news", label: "News" },
+  { href: "/simulator", label: "Simulator" },
 ];
 
 const mobileNavigation = [
@@ -24,6 +25,7 @@ const mobileNavigation = [
   { href: "/guides", label: "Guides" },
   { href: "/news", label: "News & Updates" },
   { href: "/decks/new", label: "Deck Builder" },
+  { href: "/simulator", label: "Simulator" },
 ];
 
 export default function Navbar() {
@@ -74,7 +76,7 @@ export default function Navbar() {
         <Logo onClick={() => setMobileOpen(false)} wrapperClassName="inline-flex md:hidden" className="h-9 w-auto" />
 
         {/* Navegación central en escritorio */}
-        <div className="hidden items-center gap-8 md:flex">
+        <div className="hidden items-center gap-4 md:flex xl:gap-8">
           {navigation.map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);

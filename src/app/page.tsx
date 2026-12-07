@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Hammer,
   Newspaper,
+  Sparkles,
 } from "lucide-react";
 
 import HomeFeedCard from "@/components/home/HomeFeedCard";
@@ -90,7 +91,7 @@ export default async function Home() {
         {/* Accesos rápidos en 2 columnas desde móvil */}
         <section
           aria-label="Quick links"
-          className="grid grid-cols-2 gap-2"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3"
         >
           <Link
             href="/decks/new"
@@ -99,6 +100,17 @@ export default async function Home() {
             <Hammer className="h-3.5 w-3.5 shrink-0 text-blue-300" />
 
             <span>Deck Builder</span>
+
+            <ArrowRight className="ml-auto h-3 w-3 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
+          </Link>
+
+          <Link
+            href="/simulator"
+            className={QUICK_LINK_CLASSES}
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+
+            <span>Simulator</span>
 
             <ArrowRight className="ml-auto h-3 w-3 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
           </Link>
