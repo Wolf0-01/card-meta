@@ -983,7 +983,7 @@ export default function PackOpeningSimulator() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5 sm:max-w-lg sm:gap-3">
                 {currentPack.map((card, index) => (
                   <OpenedCard
                     key={`${card.id}-${index}`}
