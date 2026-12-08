@@ -16,6 +16,8 @@ import {
   Users,
 } from "lucide-react";
 
+import TournamentDeckBreakdown from "@/components/tournaments/TournamentDeckBreakdown";
+
 import TournamentDescription from "@/components/tournaments/TournamentDescription";
 
 import TournamentDeckLists from "@/components/tournaments/TournamentDeckLists";
@@ -52,7 +54,6 @@ export async function generateMetadata({
 
   const title = `${tournament.name} | Tournaments | Card Meta`;
   const description = `${tournament.name} results: ${tournament.organizer}, ${tournament.format}, ${tournament.players} players.`;
-  const bannerUrl = tournament.bannerUrl?.trim() || null;
 
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "") ||
@@ -408,7 +409,11 @@ export default async function TournamentPage({
           </section>
         )}
 
-             <TournamentDeckLists decks={tournament.podiumDecks} />
+        <TournamentDeckBreakdown
+          entries={tournament.deckBreakdown}
+        />
+
+        <TournamentDeckLists decks={tournament.podiumDecks} />
 
      <CommentsSection
        type="tournament"

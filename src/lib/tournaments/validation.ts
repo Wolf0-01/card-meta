@@ -40,6 +40,24 @@ export const tournamentStandingSchema =
       .max(64, "The deck id is too long")
       .optional()
       .nullable(),
+
+    /**
+     * Lista ordenada de mazos del puesto. Es opcional para no
+     * romper clientes antiguos que solo envían `deckId`.
+     */
+    deckIds: z
+      .array(
+        z
+          .string()
+          .trim()
+          .max(64, "The deck id is too long")
+      )
+      .max(
+        20,
+        "A placement cannot link more than 20 decks"
+      )
+      .optional()
+      .nullable(),
   });
 
 /**

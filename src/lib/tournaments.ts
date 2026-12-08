@@ -17,7 +17,16 @@ export interface TournamentStandingSeed {
 
   archetype: string;
 
-  /** Deck.id de un mazo público real. */
+  /**
+   * Mazos públicos enlazados al puesto, en orden. Los torneos
+   * Multi-Deck / Conquest pueden tener varios por jugador.
+   */
+  deckIds: string[];
+
+  /**
+   * Primer Deck.id del puesto. Se conserva por compatibilidad
+   * con los reportes publicados antes del soporte Multi-Deck.
+   */
   deckId?: string | null;
 }
 
@@ -58,12 +67,29 @@ export interface TournamentPlacement {
 
   signatureCard: TournamentSignatureCard | null;
 
-  /** Deck.id público vinculado al puesto, si existe. */
+  /** Primer Deck.id público vinculado al puesto, si existe. */
   deckId: string | null;
 
+  /** Todos los Deck.id públicos del puesto, en orden. */
+  deckIds: string[];
+
+  /** Primer mazo enlazado, por compatibilidad. */
   deck: TournamentDeckLink | null;
 
+  /** Todos los mazos enlazados del puesto, en orden. */
+  decks: TournamentDeckLink[];
+
   archetypeHref: string;
+}
+
+export interface TournamentDeckBreakdownEntry {
+  archetype: string;
+
+  /** Número de mazos registrados con este arquetipo. */
+  count: number;
+
+  /** Porcentaje sobre el total de mazos del reporte. */
+  share: number;
 }
 
 export interface TournamentEvent {
@@ -108,13 +134,17 @@ export interface TournamentData {
 export interface TournamentDeckEntry {
   placement: TournamentPlacement;
 
-  deck: MetaDeck;
+  /** Todos los mazos enlazados a este puesto, en orden. */
+  decks: MetaDeck[];
 }
 
 export interface TournamentDetail
   extends TournamentEvent {
-  /** Listas completas del podio con un deckId público. */
+  /** Listas completas del podio con al menos un mazo público. */
   podiumDecks: TournamentDeckEntry[];
+
+  /** Desglose de arquetipos contando todos los mazos registrados. */
+  deckBreakdown: TournamentDeckBreakdownEntry[];
 }
 
 const tournamentDeckInclude = {
@@ -179,11 +209,34 @@ function parseStanding(
     return null;
   }
 
-  const deckId =
-    typeof record.deckId === "string" &&
-    record.deckId.trim().length > 0
-      ? record.deckId.trim()
-      : null;
+  const seenDeckIds = new Set<string>();
+
+  const deckIds: string[] = [];
+
+  function pushDeckId(value: unknown) {
+    if (typeof value !== "string") {
+      return;
+    }
+
+    const id = value.trim();
+
+    if (!id || seenDeckIds.has(id)) {
+      return;
+    }
+
+    seenDeckIds.add(id);
+
+    deckIds.push(id);
+  }
+
+  if (Array.isArray(record.deckIds)) {
+    for (const value of record.deckIds) {
+      pushDeckId(value);
+    }
+  }
+
+  // Compatibilidad con torneos publicados solo con `deckId`.
+  pushDeckId(record.deckId);
 
   return {
     rank,
@@ -192,7 +245,9 @@ function parseStanding(
 
     archetype,
 
-    deckId,
+    deckIds,
+
+    deckId: deckIds[0] ?? null,
   };
 }
 
@@ -278,10 +333,15 @@ function buildTournamentEvent(
 ): TournamentEvent | null {
   const placements: TournamentPlacement[] =
     standings.map((standing) => {
-      const deck = standing.deckId
-        ? decksById.get(standing.deckId) ??
-          null
-        : null;
+      const linkedDecks = standing.deckIds.flatMap(
+        (deckId) => {
+          const deck = decksById.get(deckId);
+
+          return deck ? [deck] : [];
+        }
+      );
+
+      const deck = linkedDecks[0] ?? null;
 
       return {
         place: standing.rank,
@@ -294,7 +354,13 @@ function buildTournamentEvent(
 
         deckId: deck?.id ?? null,
 
+        deckIds: linkedDecks.map(
+          (linkedDeck) => linkedDeck.id
+        ),
+
         deck: deck ? toDeckLink(deck) : null,
+
+        decks: linkedDecks.map(toDeckLink),
 
         archetypeHref: `/decks?q=${encodeURIComponent(
           standing.archetype
@@ -331,9 +397,11 @@ function buildTournamentEvent(
 
     topCount: placements.length,
 
-    publicListCount: placements.filter(
-      (placement) => placement.deck
-    ).length,
+    publicListCount: placements.reduce(
+      (total, placement) =>
+        total + placement.decks.length,
+      0
+    ),
   };
 }
 
@@ -365,10 +433,8 @@ export const getTournamentData = cache(
       new Set(
         [...standingsBySlug.values()]
           .flatMap((standings) =>
-            standings.flatMap((standing) =>
-              standing.deckId
-                ? [standing.deckId]
-                : []
+            standings.flatMap(
+              (standing) => standing.deckIds
             )
           )
       )
@@ -431,9 +497,9 @@ export const getTournamentData = cache(
     const uniquePublicDecks = new Set(
       events.flatMap((event) =>
         event.placements.flatMap((placement) =>
-          placement.deck
-            ? [placement.deck.identifier]
-            : []
+          placement.decks.map(
+            (deck) => deck.identifier
+          )
         )
       )
     );
@@ -454,6 +520,98 @@ export const getTournamentData = cache(
     };
   }
 );
+
+function resolveDeckArchetype(
+  deck: MetaDeck,
+  fallback: string
+): string {
+  const linked =
+    deck.archetype?.name?.trim() ||
+    deck.archetypeName?.trim() ||
+    "";
+
+  if (linked && linked !== "Unknown") {
+    return linked;
+  }
+
+  return fallback;
+}
+
+/**
+ * Cuenta todos los mazos registrados en el reporte. Cada mazo
+ * enlazado suma una entrada; los puestos sin listas públicas
+ * siguen aportando su arquetipo declarado.
+ */
+function buildDeckBreakdown(
+  placements: TournamentPlacement[],
+  podiumDecks: TournamentDeckEntry[]
+): TournamentDeckBreakdownEntry[] {
+  const decksByPlacement = new Map<
+    string,
+    MetaDeck[]
+  >();
+
+  for (const entry of podiumDecks) {
+    const key = `${entry.placement.place}\u0000${entry.placement.player}`;
+
+    decksByPlacement.set(key, entry.decks);
+  }
+
+  const counts = new Map<string, number>();
+
+  let total = 0;
+
+  function add(archetype: string) {
+    const name = archetype.trim();
+
+    if (!name) {
+      return;
+    }
+
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+
+    total += 1;
+  }
+
+  for (const placement of placements) {
+    const key = `${placement.place}\u0000${placement.player}`;
+
+    const decks =
+      decksByPlacement.get(key) ?? [];
+
+    if (decks.length === 0) {
+      add(placement.archetype);
+
+      continue;
+    }
+
+    for (const deck of decks) {
+      add(
+        resolveDeckArchetype(
+          deck,
+          placement.archetype
+        )
+      );
+    }
+  }
+
+  return [...counts.entries()]
+    .map(([archetype, count]) => ({
+      archetype,
+
+      count,
+
+      share:
+        total > 0
+          ? Math.round((count / total) * 1000) / 10
+          : 0,
+    }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        a.archetype.localeCompare(b.archetype)
+    );
+}
 
 /**
  * Detalle de un torneo por slug, incluyendo las listas
@@ -480,10 +638,8 @@ export const getTournamentBySlug = cache(
 
     const deckIds = Array.from(
       new Set(
-        standings.flatMap((standing) =>
-          standing.deckId
-            ? [standing.deckId]
-            : []
+        standings.flatMap(
+          (standing) => standing.deckIds
         )
       )
     );
@@ -534,33 +690,40 @@ export const getTournamentBySlug = cache(
     }
 
     const podiumDecks: TournamentDeckEntry[] =
-      event.placements
-        .filter(
-          (placement) =>
-            placement.deckId !== null
-        )
-        .flatMap((placement) => {
-          const deck = placement.deckId
-            ? fullDecksById.get(
-                placement.deckId
-              )
-            : undefined;
+      event.placements.flatMap(
+        (placement) => {
+          const decks = placement.deckIds.flatMap(
+            (deckId) => {
+              const row =
+                fullDecksById.get(deckId);
 
-          return deck
+              return row
+                ? [mapPrismaDeck(row)]
+                : [];
+            }
+          );
+
+          return decks.length > 0
             ? [
                 {
                   placement,
 
-                  deck: mapPrismaDeck(deck),
+                  decks,
                 },
               ]
             : [];
-        });
+        }
+      );
 
     return {
       ...event,
 
       podiumDecks,
+
+      deckBreakdown: buildDeckBreakdown(
+        event.placements,
+        podiumDecks
+      ),
     };
   }
 );

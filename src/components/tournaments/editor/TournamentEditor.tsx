@@ -13,12 +13,16 @@ import {
 import {
   ArrowLeft,
   CalendarDays,
+  ChevronDown,
+  ChevronUp,
+  Layers,
   Loader2,
   Plus,
   Save,
   Swords,
   Trash2,
   Trophy,
+  X,
 } from "lucide-react";
 
 import {
@@ -100,7 +104,11 @@ interface DraftStanding {
 
   archetype: string;
 
-  deckId: string;
+  /**
+   * Mazos del puesto en orden. La cadena vacía representa una
+   * fila sin mazo enlazado todavía.
+   */
+  deckIds: string[];
 }
 
 interface TournamentApiResponse {
@@ -148,21 +156,30 @@ function toDraftStandings(
 
         archetype: "",
 
-        deckId: "",
+        deckIds: [""],
       },
     ];
   }
 
   return tournament.standings.map(
-    (standing, index) => ({
-      key: `standing-${index}`,
+    (standing, index) => {
+      const deckIds =
+        standing.deckIds.length > 0
+          ? standing.deckIds
+          : standing.deckId
+            ? [standing.deckId]
+            : [""];
 
-      player: standing.player,
+      return {
+        key: `standing-${index}`,
 
-      archetype: standing.archetype,
+        player: standing.player,
 
-      deckId: standing.deckId,
-    })
+        archetype: standing.archetype,
+
+        deckIds,
+      };
+    }
   );
 }
 
@@ -234,6 +251,107 @@ export default function TournamentEditor({
     );
   }
 
+  function updateDeckId(
+    standingKey: string,
+    deckIndex: number,
+    deckId: string
+  ) {
+    setStandings((current) =>
+      current.map((standing) =>
+        standing.key === standingKey
+          ? {
+              ...standing,
+
+              deckIds: standing.deckIds.map(
+                (currentDeckId, index) =>
+                  index === deckIndex
+                    ? deckId
+                    : currentDeckId
+              ),
+            }
+          : standing
+      )
+    );
+  }
+
+  function addDeck(standingKey: string) {
+    setStandings((current) =>
+      current.map((standing) =>
+        standing.key === standingKey
+          ? {
+              ...standing,
+
+              deckIds: [...standing.deckIds, ""],
+            }
+          : standing
+      )
+    );
+  }
+
+  function removeDeck(
+    standingKey: string,
+    deckIndex: number
+  ) {
+    setStandings((current) =>
+      current.map((standing) => {
+        if (standing.key !== standingKey) {
+          return standing;
+        }
+
+        const nextDeckIds = standing.deckIds.filter(
+          (_, index) => index !== deckIndex
+        );
+
+        return {
+          ...standing,
+
+          deckIds:
+            nextDeckIds.length > 0
+              ? nextDeckIds
+              : [""],
+        };
+      })
+    );
+  }
+
+  function moveDeck(
+    standingKey: string,
+    deckIndex: number,
+    direction: -1 | 1
+  ) {
+    setStandings((current) =>
+      current.map((standing) => {
+        if (standing.key !== standingKey) {
+          return standing;
+        }
+
+        const targetIndex = deckIndex + direction;
+
+        if (
+          targetIndex < 0 ||
+          targetIndex >= standing.deckIds.length
+        ) {
+          return standing;
+        }
+
+        const nextDeckIds = [...standing.deckIds];
+
+        const [moved] = nextDeckIds.splice(
+          deckIndex,
+          1
+        );
+
+        nextDeckIds.splice(targetIndex, 0, moved);
+
+        return {
+          ...standing,
+
+          deckIds: nextDeckIds,
+        };
+      })
+    );
+  }
+
   function addStanding() {
     setStandings((current) => [
       ...current,
@@ -245,7 +363,7 @@ export default function TournamentEditor({
 
         archetype: "",
 
-        deckId: "",
+        deckIds: [""],
       },
     ]);
   }
@@ -306,16 +424,29 @@ export default function TournamentEditor({
     }
 
     const payloadStandings = standings.map(
-      (standing, index) => ({
-        rank: index + 1,
+      (standing, index) => {
+        const deckIds = standing.deckIds.filter(
+          (deckId) => deckId.trim().length > 0
+        );
 
-        player: standing.player.trim(),
+        return {
+          rank: index + 1,
 
-        archetype:
-          standing.archetype.trim(),
+          player: standing.player.trim(),
 
-        deckId: standing.deckId || null,
-      })
+          archetype:
+            standing.archetype.trim(),
+
+          /**
+           * Se envían ambos campos: `deckIds` para el nuevo
+           * soporte Multi-Deck y `deckId` para clientes y
+           * reportes antiguos.
+           */
+          deckIds,
+
+          deckId: deckIds[0] ?? null,
+        };
+      }
     );
 
     const invalidIndex =
@@ -492,8 +623,9 @@ export default function TournamentEditor({
             "
           >
             Register a real tournament and link each
-            placement to a public deck from the
-            catalog.
+            placement to one or more public decks from the
+            catalog. Multi-Deck / Conquest events can add
+            multiple lists per player.
           </p>
         </header>
 
@@ -804,8 +936,7 @@ export default function TournamentEditor({
                 <div
                   key={standing.key}
                   className="
-                    grid
-                    gap-2
+                    space-y-3
                     rounded-xl
                     border
                     border-slate-700/60
@@ -814,148 +945,368 @@ export default function TournamentEditor({
                     ring-1
                     ring-inset
                     ring-white/5
-                    lg:grid-cols-[auto_1fr_1fr_1.4fr_auto]
-                    lg:items-end
                   "
                 >
-                  <span
-                    aria-hidden
-                    className="
-                      hidden
-                      h-9
-                      w-9
-                      items-center
-                      justify-center
-                      rounded-lg
-                      border
-                      border-amber-400/30
-                      bg-amber-400/10
-                      text-[10px]
-                      font-black
-                      tabular-nums
-                      text-amber-200
-                      lg:flex
-                    "
-                  >
-                    {index + 1}
-                  </span>
-
-                  <label className="space-y-0.5">
-                    <span className={labelClass}>
-                      Player
-                    </span>
-
-                    <input
-                      type="text"
-                      value={standing.player}
-                      onChange={(event) =>
-                        updateStanding(
-                          standing.key,
-                          {
-                            player:
-                              event.target.value,
-                          }
-                        )
-                      }
-                      placeholder="Player name"
-                      className={inputClass}
-                    />
-                  </label>
-
-                  <label className="space-y-0.5">
-                    <span className={labelClass}>
-                      Archetype
-                    </span>
-
-                    <input
-                      type="text"
-                      value={standing.archetype}
-                      onChange={(event) =>
-                        updateStanding(
-                          standing.key,
-                          {
-                            archetype:
-                              event.target.value,
-                          }
-                        )
-                      }
-                      placeholder="Snake-Eye"
-                      className={inputClass}
-                    />
-                  </label>
-
-                  <label className="space-y-0.5">
-                    <span className={labelClass}>
-                      Public deck (optional)
-                    </span>
-
-                    <select
-                      value={standing.deckId}
-                      onChange={(event) =>
-                        updateStanding(
-                          standing.key,
-                          {
-                            deckId:
-                              event.target.value,
-                          }
-                        )
-                      }
-                      className={inputClass}
+                  <div className="flex flex-wrap items-end gap-2">
+                    <span
+                      aria-hidden
+                      className="
+                        flex
+                        h-9
+                        w-9
+                        shrink-0
+                        items-center
+                        justify-center
+                        rounded-lg
+                        border
+                        border-amber-400/30
+                        bg-amber-400/10
+                        text-[10px]
+                        font-black
+                        tabular-nums
+                        text-amber-200
+                      "
                     >
-                      <option value="">
-                        No linked deck
-                      </option>
+                      {index + 1}
+                    </span>
 
-                      {deckOptions.map((deck) => (
-                        <option
-                          key={deck.id}
-                          value={deck.id}
+                    <label className="min-w-[150px] flex-1 space-y-0.5">
+                      <span className={labelClass}>
+                        Player
+                      </span>
+
+                      <input
+                        type="text"
+                        value={standing.player}
+                        onChange={(event) =>
+                          updateStanding(
+                            standing.key,
+                            {
+                              player:
+                                event.target.value,
+                            }
+                          )
+                        }
+                        placeholder="Player name"
+                        className={inputClass}
+                      />
+                    </label>
+
+                    <label className="min-w-[150px] flex-1 space-y-0.5">
+                      <span className={labelClass}>
+                        Archetype
+                      </span>
+
+                      <input
+                        type="text"
+                        value={standing.archetype}
+                        onChange={(event) =>
+                          updateStanding(
+                            standing.key,
+                            {
+                              archetype:
+                                event.target.value,
+                            }
+                          )
+                        }
+                        placeholder="Snake-Eye"
+                        className={inputClass}
+                      />
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        removeStanding(
+                          standing.key
+                        )
+                      }
+                      disabled={
+                        standings.length <= 1
+                      }
+                      aria-label={`Remove placement ${
+                        index + 1
+                      }`}
+                      title={
+                        standings.length <= 1
+                          ? "The tournament needs at least one placement"
+                          : "Remove placement"
+                      }
+                      className="
+                        flex
+                        h-9
+                        w-9
+                        shrink-0
+                        items-center
+                        justify-center
+                        rounded-lg
+                        border
+                        border-slate-700/70
+                        bg-[#070D1F]
+                        text-slate-500
+                        transition-colors
+                        hover:border-red-500/50
+                        hover:text-red-300
+                        disabled:cursor-not-allowed
+                        disabled:opacity-30
+                      "
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  <div className="rounded-lg border border-slate-800 bg-[#070D1F]/60 p-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <Layers className="h-3 w-3 text-blue-300" />
+
+                        <span
+                          className="
+                            text-[9px]
+                            font-black
+                            uppercase
+                            tracking-[0.14em]
+                            text-slate-400
+                          "
                         >
-                          {formatDeckOptionLabel(deck)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                          Decks
+                        </span>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      removeStanding(
-                        standing.key
-                      )
-                    }
-                    disabled={
-                      standings.length <= 1
-                    }
-                    aria-label={`Remove placement ${
-                      index + 1
-                    }`}
-                    title={
-                      standings.length <= 1
-                        ? "The tournament needs at least one placement"
-                        : "Remove placement"
-                    }
-                    className="
-                      flex
-                      h-9
-                      w-9
-                      shrink-0
-                      items-center
-                      justify-center
-                      rounded-lg
-                      border
-                      border-slate-700/70
-                      bg-[#070D1F]
-                      text-slate-500
-                      transition-colors
-                      hover:border-red-500/50
-                      hover:text-red-300
-                      disabled:cursor-not-allowed
-                      disabled:opacity-30
-                    "
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                        <span
+                          className="
+                            rounded
+                            border
+                            border-slate-700/70
+                            bg-[#0B132B]
+                            px-1.5
+                            py-0.5
+                            text-[8px]
+                            font-black
+                            tabular-nums
+                            text-slate-500
+                          "
+                        >
+                          {standing.deckIds.length}
+                        </span>
+
+                        <span className="text-[9px] text-slate-500">
+                          Conquest / Multi-Deck
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          addDeck(standing.key)
+                        }
+                        className="
+                          inline-flex
+                          h-7
+                          items-center
+                          gap-1
+                          rounded-md
+                          border
+                          border-blue-500/40
+                          bg-blue-500/10
+                          px-2
+                          text-[8px]
+                          font-black
+                          uppercase
+                          tracking-[0.12em]
+                          text-blue-200
+                          transition-colors
+                          hover:border-blue-400
+                          hover:bg-blue-500/20
+                          hover:text-white
+                        "
+                      >
+                        <Plus className="h-3 w-3" />
+                        Add Deck
+                      </button>
+                    </div>
+
+                    <div className="mt-2 space-y-2">
+                      {standing.deckIds.map(
+                        (deckId, deckIndex) => (
+                          <div
+                            key={`${standing.key}-deck-${deckIndex}`}
+                            className="
+                              flex
+                              flex-wrap
+                              items-center
+                              gap-1.5
+                              rounded-md
+                              border
+                              border-slate-800
+                              bg-[#0B132B]
+                              p-1.5
+                            "
+                          >
+                            <span
+                              aria-hidden
+                              className="
+                                flex
+                                h-6
+                                w-6
+                                shrink-0
+                                items-center
+                                justify-center
+                                rounded
+                                border
+                                border-slate-700
+                                bg-[#070D1F]
+                                text-[8px]
+                                font-black
+                                tabular-nums
+                                text-slate-400
+                              "
+                            >
+                              {deckIndex + 1}
+                            </span>
+
+                            <select
+                              value={deckId}
+                              onChange={(event) =>
+                                updateDeckId(
+                                  standing.key,
+                                  deckIndex,
+                                  event.target.value
+                                )
+                              }
+                              aria-label={`Deck ${deckIndex + 1} for placement ${index + 1}`}
+                              className={`
+                                ${inputClass}
+                                mt-0
+                                h-8
+                                min-w-[180px]
+                                flex-1
+                              `}
+                            >
+                              <option value="">
+                                No linked deck
+                              </option>
+
+                              {deckOptions.map((deck) => (
+                                <option
+                                  key={deck.id}
+                                  value={deck.id}
+                                >
+                                  {formatDeckOptionLabel(deck)}
+                                </option>
+                              ))}
+                            </select>
+
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  moveDeck(
+                                    standing.key,
+                                    deckIndex,
+                                    -1
+                                  )
+                                }
+                                disabled={deckIndex === 0}
+                                aria-label={`Move deck ${deckIndex + 1} up`}
+                                title="Move deck up"
+                                className="
+                                  flex
+                                  h-7
+                                  w-7
+                                  items-center
+                                  justify-center
+                                  rounded
+                                  border
+                                  border-slate-700/70
+                                  bg-[#070D1F]
+                                  text-slate-500
+                                  transition-colors
+                                  hover:border-slate-500
+                                  hover:text-white
+                                  disabled:cursor-not-allowed
+                                  disabled:opacity-30
+                                "
+                              >
+                                <ChevronUp className="h-3 w-3" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  moveDeck(
+                                    standing.key,
+                                    deckIndex,
+                                    1
+                                  )
+                                }
+                                disabled={
+                                  deckIndex ===
+                                  standing.deckIds.length -
+                                    1
+                                }
+                                aria-label={`Move deck ${deckIndex + 1} down`}
+                                title="Move deck down"
+                                className="
+                                  flex
+                                  h-7
+                                  w-7
+                                  items-center
+                                  justify-center
+                                  rounded
+                                  border
+                                  border-slate-700/70
+                                  bg-[#070D1F]
+                                  text-slate-500
+                                  transition-colors
+                                  hover:border-slate-500
+                                  hover:text-white
+                                  disabled:cursor-not-allowed
+                                  disabled:opacity-30
+                                "
+                              >
+                                <ChevronDown className="h-3 w-3" />
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  removeDeck(
+                                    standing.key,
+                                    deckIndex
+                                  )
+                                }
+                                aria-label={`Remove deck ${deckIndex + 1}`}
+                                title="Remove deck"
+                                className="
+                                  flex
+                                  h-7
+                                  w-7
+                                  items-center
+                                  justify-center
+                                  rounded
+                                  border
+                                  border-slate-700/70
+                                  bg-[#070D1F]
+                                  text-slate-500
+                                  transition-colors
+                                  hover:border-red-500/50
+                                  hover:text-red-300
+                                "
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </div>
+                          </div>
+                        )
+                      )}
+                    </div>
+
+                    <p className="mt-2 text-[8px] leading-relaxed text-slate-500">
+                      Add one deck per list used by this
+                      placement. Order is preserved on the
+                      public report.
+                    </p>
+                  </div>
                 </div>
               )
             )}
@@ -982,7 +1333,8 @@ export default function TournamentEditor({
           >
             <p className="text-[10px] leading-relaxed text-slate-500">
               Placements are sorted by rank. Only public
-              decks can be linked.
+              decks can be linked, and each placement can
+              include multiple decks.
             </p>
 
             <div className="flex items-center gap-2">

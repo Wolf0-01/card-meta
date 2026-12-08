@@ -31,7 +31,39 @@ interface NormalizedStanding {
 
   archetype: string;
 
-  deckId: string | null;
+  deckIds: string[];
+}
+
+/**
+ * Combina `deckIds` con el campo legacy `deckId` conservando el
+ * orden elegido por el editor y eliminando duplicados.
+ */
+function normalizeDeckIds(
+  standing: TournamentCreateInput["standings"][number]
+): string[] {
+  const seen = new Set<string>();
+
+  const ids: string[] = [];
+
+  function push(value: string | null | undefined) {
+    const id = value?.trim();
+
+    if (!id || seen.has(id)) {
+      return;
+    }
+
+    seen.add(id);
+
+    ids.push(id);
+  }
+
+  for (const value of standing.deckIds ?? []) {
+    push(value);
+  }
+
+  push(standing.deckId);
+
+  return ids;
 }
 
 function normalizeStanding(
@@ -44,11 +76,7 @@ function normalizeStanding(
 
     archetype: standing.archetype.trim(),
 
-    deckId:
-      standing.deckId &&
-      standing.deckId.trim().length > 0
-        ? standing.deckId.trim()
-        : null,
+    deckIds: normalizeDeckIds(standing),
   };
 }
 
@@ -71,8 +99,17 @@ function buildStandings(
 
       archetype: standing.archetype,
 
-      ...(standing.deckId
-        ? { deckId: standing.deckId }
+      ...(standing.deckIds.length > 0
+        ? {
+            /**
+             * `deckId` se mantiene como primer mazo para que
+             * los reportes antiguos y el listado sigan
+             * funcionando sin cambios.
+             */
+            deckId: standing.deckIds[0],
+
+            deckIds: standing.deckIds,
+          }
         : {}),
     })
   ) as Prisma.InputJsonValue;
@@ -221,6 +258,35 @@ function toEditorStanding(
     return null;
   }
 
+  const seen = new Set<string>();
+
+  const deckIds: string[] = [];
+
+  function pushDeckId(value: unknown) {
+    if (typeof value !== "string") {
+      return;
+    }
+
+    const id = value.trim();
+
+    if (!id || seen.has(id)) {
+      return;
+    }
+
+    seen.add(id);
+
+    deckIds.push(id);
+  }
+
+  if (Array.isArray(record.deckIds)) {
+    for (const value of record.deckIds) {
+      pushDeckId(value);
+    }
+  }
+
+  // Compatibilidad con torneos publicados solo con `deckId`.
+  pushDeckId(record.deckId);
+
   return {
     rank,
 
@@ -228,10 +294,9 @@ function toEditorStanding(
 
     archetype,
 
-    deckId:
-      typeof record.deckId === "string"
-        ? record.deckId
-        : "",
+    deckIds,
+
+    deckId: deckIds[0] ?? "",
   };
 }
 
@@ -387,9 +452,7 @@ export async function createTournament(
   );
 
   await ensureDecksExist(
-    standings.flatMap((standing) =>
-      standing.deckId ? [standing.deckId] : []
-    )
+    standings.flatMap((standing) => standing.deckIds)
   );
 
   const slug =
@@ -453,10 +516,8 @@ export async function updateTournament(
 
   if (standings) {
     await ensureDecksExist(
-      standings.flatMap((standing) =>
-        standing.deckId
-          ? [standing.deckId]
-          : []
+      standings.flatMap(
+        (standing) => standing.deckIds
       )
     );
   }

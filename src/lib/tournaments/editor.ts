@@ -5,6 +5,17 @@ export interface TournamentEditorStanding {
 
   archetype: string;
 
+  /**
+   * Mazos públicos enlazados al puesto, en orden. En torneos
+   * Multi-Deck / Conquest un mismo jugador puede registrar
+   * varios mazos.
+   */
+  deckIds: string[];
+
+  /**
+   * Primer mazo del puesto. Se conserva por compatibilidad con
+   * los torneos publicados antes del soporte Multi-Deck.
+   */
   deckId: string;
 }
 
