@@ -178,7 +178,7 @@ function OpenedCard({
         <RarityBadge
           rarity={card.rarity}
           size={compact ? "sm" : "md"}
-          className="absolute right-1 top-1 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+          className="absolute right-0 top-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
         />
       </div>
 
@@ -968,7 +968,7 @@ export default function PackOpeningSimulator() {
               </div>
 
               <span className="inline-flex items-center gap-1 rounded-md border border-slate-700/60 bg-[#070D1F] px-2 py-1 text-[9px] font-bold text-slate-400">
-                <Gem className="h-3 w-3 text-cyan-300" />
+                <img src="/icons/gem.png" alt="Gems" className="h-3.5 w-3.5 object-contain" />
                 50 gems / pack
               </span>
             </div>
