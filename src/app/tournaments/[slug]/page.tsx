@@ -16,7 +16,6 @@ import {
   Users,
 } from "lucide-react";
 
-import TournamentDeckBreakdown from "@/components/tournaments/TournamentDeckBreakdown";
 
 import TournamentDescription from "@/components/tournaments/TournamentDescription";
 
@@ -408,10 +407,6 @@ export default async function TournamentPage({
             </div>
           </section>
         )}
-
-        <TournamentDeckBreakdown
-          entries={tournament.deckBreakdown}
-        />
 
         <TournamentDeckLists decks={tournament.podiumDecks} />
 
