@@ -13,7 +13,8 @@ import {
 
 import {
   ChevronDown,
-  Gem,
+  ChevronRight,
+  ChevronsRight,
   Layers,
   PackageOpen,
   RotateCcw,
@@ -136,26 +137,43 @@ interface OpenedCardProps {
 
   /** Vacío para la carta principal del sobre. */
   compact?: boolean;
+
+  /**
+   * Cuando existe, el clic sobre la carta avanza la pila
+   * en lugar de navegar a la ficha de la carta.
+   */
+  onAdvance?: () => void;
 }
 
 function OpenedCard({
   card,
   compact = false,
+  onAdvance,
 }: OpenedCardProps) {
   return (
     <Link
       href={`/cards/${card.slug}`}
+      title={card.name}
+      onClick={
+        onAdvance
+          ? (event) => {
+              event.preventDefault();
+              onAdvance();
+            }
+          : undefined
+      }
       className={`
-        group relative block overflow-hidden rounded-xl border
+        group relative block rounded-xl border
         transition-all duration-200 hover:-translate-y-1 hover:border-blue-300/70
         ${OPENED_CARD_STYLES[card.rarity]}
         ${compact ? "p-1.5" : "p-2"}
+        ${onAdvance ? "cursor-pointer" : ""}
       `}
     >
       <span
         aria-hidden
         className={`
-          absolute inset-x-0 top-0 h-1
+          absolute inset-x-0 top-0 h-1 rounded-t-xl
           ${RARITY_STYLES[card.rarity].strip}
           ${RARITY_STYLES[card.rarity].glow}
         `}
@@ -168,7 +186,7 @@ function OpenedCard({
           className="group-hover:scale-[1.03]"
         />
 
-        <div className="absolute left-1 top-1 flex items-center gap-1">
+        <div className="absolute left-1 top-1 z-20 flex items-center gap-1">
           <BanlistBadge
             status={card.banlistStatus}
             size="sm"
@@ -178,18 +196,12 @@ function OpenedCard({
         <RarityBadge
           rarity={card.rarity}
           size={compact ? "sm" : "md"}
-          className="absolute right-0 top-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]"
+          className={`
+            absolute right-0 z-20 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]
+            ${compact ? "-top-2" : "-top-2.5"}
+          `}
         />
       </div>
-
-      <p
-        className={`
-          mt-1.5 line-clamp-2 text-center font-bold text-slate-100
-          ${compact ? "text-[10px]" : "text-xs"}
-        `}
-      >
-        {card.name}
-      </p>
     </Link>
   );
 }
@@ -210,7 +222,7 @@ function PoolTile({
     <Link
       href={`/cards/${card.slug}`}
       className={`
-        group relative block overflow-hidden rounded-lg border p-1
+        group relative block rounded-lg border p-1
         transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-400/60
         ${
           depleted
@@ -223,7 +235,7 @@ function PoolTile({
       <span
         aria-hidden
         className={`
-          absolute inset-x-0 top-0 h-0.5
+          absolute inset-x-0 top-0 h-0.5 rounded-t-lg
           ${RARITY_STYLES[card.rarity].strip}
         `}
       />
@@ -241,7 +253,7 @@ function PoolTile({
         <RarityBadge
           rarity={card.rarity}
           size="xs"
-          className="absolute right-0.5 top-0.5"
+          className="absolute -top-1.5 right-0 z-20"
         />
 
         <BanlistBadge
@@ -266,10 +278,6 @@ function PoolTile({
           {remaining}/{card.copies}
         </span>
       </div>
-
-      <p className="mt-1 line-clamp-1 text-center text-[9px] font-semibold text-slate-400">
-        {card.name}
-      </p>
     </Link>
   );
 }
@@ -361,6 +369,9 @@ export default function PackOpeningSimulator() {
   const [batchPulls, setBatchPulls] = useState<
     SimulatorBoxCard[]
   >([]);
+
+  const [revealedIndex, setRevealedIndex] =
+    useState(0);
 
   const [rarityStats, setRarityStats] =
     useState<Record<CardRarity, number>>(
@@ -489,6 +500,35 @@ export default function PackOpeningSimulator() {
 
   const gemsSpent = packsOpened * 50;
 
+  const revealedCardIndex =
+    currentPack.length === 0
+      ? 0
+      : Math.min(
+          revealedIndex,
+          currentPack.length - 1
+        );
+
+  const activeCard =
+    currentPack[revealedCardIndex] ?? null;
+
+  const hasMoreCards =
+    revealedCardIndex < currentPack.length - 1;
+
+  function revealNextCard() {
+    setRevealedIndex((current) =>
+      Math.min(
+        current + 1,
+        Math.max(0, currentPack.length - 1)
+      )
+    );
+  }
+
+  function revealAllCards() {
+    setRevealedIndex(
+      Math.max(0, currentPack.length - 1)
+    );
+  }
+
   const groupedCards = useMemo(() => {
     if (!box) {
       return [];
@@ -512,6 +552,7 @@ export default function PackOpeningSimulator() {
     setPacksOpened(0);
     setCurrentPack([]);
     setBatchPulls([]);
+    setRevealedIndex(0);
     setRarityStats(EMPTY_RARITY_STATS);
   }
 
@@ -601,6 +642,7 @@ export default function PackOpeningSimulator() {
     );
     setCurrentPack(lastPack);
     setBatchPulls(pulled);
+    setRevealedIndex(0);
 
     setRarityStats((current) => {
       const next = { ...current };
@@ -631,6 +673,19 @@ export default function PackOpeningSimulator() {
 
   return (
     <section className="space-y-4">
+      <style>{`
+        @keyframes pack-card-reveal {
+          from {
+            opacity: 0.45;
+            transform: translateY(16px) scale(0.955);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+      `}</style>
+
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[9px] font-black uppercase tracking-[0.2em] text-amber-300">
@@ -968,7 +1023,14 @@ export default function PackOpeningSimulator() {
               </div>
 
               <span className="inline-flex items-center gap-1 rounded-md border border-slate-700/60 bg-[#070D1F] px-2 py-1 text-[9px] font-bold text-slate-400">
-                <img src="/icons/gem.png" alt="Gems" className="h-3.5 w-3.5 object-contain" />
+                <Image
+                  src="/icons/gem.png"
+                  alt="Gems"
+                  width={14}
+                  height={14}
+                  unoptimized
+                  className="h-3.5 w-3.5 object-contain"
+                />
                 50 gems / pack
               </span>
             </div>
@@ -982,16 +1044,98 @@ export default function PackOpeningSimulator() {
                   URs and SRs will glow here.
                 </p>
               </div>
-            ) : (
-              <div className="mx-auto grid max-w-md grid-cols-3 gap-2.5 sm:max-w-lg sm:gap-3">
-                {currentPack.map((card, index) => (
-                  <OpenedCard
-                    key={`${card.id}-${index}`}
-                    card={card}
-                  />
-                ))}
+            ) : activeCard ? (
+              <div className="mx-auto w-full max-w-[15rem] sm:max-w-[16.5rem]">
+                <div className="relative">
+                  {currentPack.map((card, index) => {
+                    if (
+                      index <= revealedCardIndex
+                    ) {
+                      return null;
+                    }
+
+                    const depth =
+                      index - revealedCardIndex;
+
+                    return (
+                      <div
+                        key={`${card.id}-stack-${index}`}
+                        aria-hidden
+                        className="absolute inset-0 rounded-xl border border-slate-700/70 bg-gradient-to-br from-[#15234A] via-[#0B132B] to-[#071022] shadow-[0_20px_35px_-20px_rgba(0,0,0,0.95)] transition-transform duration-300"
+                        style={{
+                          transform: `translateY(${
+                            depth * 10
+                          }px) scale(${
+                            1 - depth * 0.04
+                          })`,
+                        }}
+                      >
+                        <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-white/5 bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.18),transparent_68%)]">
+                          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-blue-400/20 bg-blue-500/10 text-blue-300/70">
+                            <Layers className="h-4 w-4" />
+                          </span>
+
+                          <span className="text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
+                            Card {index + 1}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  <div
+                    key={`${activeCard.id}-${revealedCardIndex}`}
+                    className="relative z-10"
+                    style={{
+                      animation:
+                        "pack-card-reveal 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+                    }}
+                  >
+                    <OpenedCard
+                      card={activeCard}
+                      onAdvance={
+                        hasMoreCards
+                          ? revealNextCard
+                          : undefined
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={revealNextCard}
+                    disabled={!hasMoreCards}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#070D1F] px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-blue-400/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                    Next Card
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={revealAllCards}
+                    disabled={!hasMoreCards}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronsRight className="h-3.5 w-3.5" />
+                    Reveal All
+                  </button>
+                </div>
+
+                <p className="mt-2 text-center text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                  Card {revealedCardIndex + 1} of{" "}
+                  {currentPack.length}
+                  <span className="ml-1.5 normal-case tracking-normal text-slate-600">
+                    ·{" "}
+                    {hasMoreCards
+                      ? "tap the card for the next one"
+                      : "tap the card to open its page"}
+                  </span>
+                </p>
               </div>
-            )}
+            ) : null}
 
             {batchPulls.length >
               currentPack.length && (
