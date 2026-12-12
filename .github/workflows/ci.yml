@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Lint, tests and build
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cardmeta
+          POSTGRES_PASSWORD: cardmeta
+          POSTGRES_DB: cardmeta
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cardmeta -d cardmeta"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://cardmeta:cardmeta@localhost:5432/cardmeta?schema=public
+      AUTH_SECRET: ci-dummy-auth-secret-with-at-least-32-characters
+      NEXT_PUBLIC_APP_URL: https://card-meta.vercel.app
+      DISCORD_CLIENT_ID: ci-dummy-client-id
+      DISCORD_CLIENT_SECRET: ci-dummy-client-secret
+      DISCORD_REDIRECT_URI: https://card-meta.vercel.app/api/auth/discord/callback
+      NEXT_PUBLIC_DISCORD_INVITE_URL: https://discord.gg/card-meta
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Prepare test database schema
+        run: npx prisma db push
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
