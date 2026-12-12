@@ -1027,16 +1027,7 @@ export default function PackOpeningSimulator() {
             </button>
           </div>
 
-          <div
-            className={`
-              rounded-2xl border border-slate-700/60 bg-[#0B132B]
-              ${
-                currentPack.length > 0
-                  ? "mx-auto w-full max-w-sm px-3 py-4 sm:px-4"
-                  : "p-3 sm:p-4"
-              }
-            `}
-          >
+          <div className="mx-auto flex min-h-[410px] w-full max-w-[320px] flex-col justify-between rounded-2xl border border-slate-700/60 bg-[#0B132B] p-3.5 sm:min-h-[430px] sm:max-w-[340px]">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
                 <p className="text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
@@ -1064,7 +1055,7 @@ export default function PackOpeningSimulator() {
             </div>
 
             {currentPack.length === 0 ? (
-              <div className="flex min-h-[13rem] flex-col items-center justify-center rounded-xl border border-dashed border-slate-700/70 bg-[#070D1F]/60 px-4 py-8 text-center">
+              <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-700/70 bg-[#070D1F]/60 px-4 py-8 text-center">
                 <PackageOpen className="h-9 w-9 text-slate-600" />
 
                 <p className="mt-2 text-xs font-semibold text-slate-400">
@@ -1073,8 +1064,9 @@ export default function PackOpeningSimulator() {
                 </p>
               </div>
             ) : activeCard ? (
-              <div className="mx-auto w-36 sm:w-44">
-                <div className="relative">
+              <div className="flex flex-1 flex-col items-center justify-center">
+                <div className="w-44 sm:w-48">
+                  <div className="relative">
                   {currentPack.map((card, index) => {
                     if (
                       index <= revealedCardIndex
@@ -1124,6 +1116,7 @@ export default function PackOpeningSimulator() {
                       compact
                       onActivate={handleCardActivate}
                     />
+                  </div>
                   </div>
                 </div>
 
