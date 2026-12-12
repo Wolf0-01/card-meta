@@ -4,7 +4,10 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 
 import { formatDate, formatNumber } from "@/lib/format";
-import { getTournamentBySlug } from "@/lib/tournaments";
+import {
+  getTournamentBySlug,
+  type TournamentDetail,
+} from "@/lib/tournaments";
 
 export const runtime = "nodejs";
 export const alt = "Tournament Report | Card Meta";
@@ -75,6 +78,134 @@ function fallbackImage() {
       </div>
     ),
     size
+  );
+}
+
+function tournamentImageMarkup(
+  tournament: TournamentDetail,
+  bannerDataUrl: string | null
+) {
+  return (
+    <div
+      style={{
+        width: "100%",
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "flex-end",
+        position: "relative",
+        backgroundColor: FALLBACK_BACKGROUND,
+        padding: "56px",
+        color: "#FFFFFF",
+      }}
+    >
+      {bannerDataUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={bannerDataUrl}
+          alt=""
+          style={{
+            display: "flex",
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: 0.78,
+          }}
+        />
+      )}
+
+      <div
+        style={{
+          display: "flex",
+          position: "absolute",
+          top: 0,
+          left: 0,
+          width: "100%",
+          height: "100%",
+          background:
+            "linear-gradient(to top, rgba(7,13,31,0.96) 10%, rgba(7,13,31,0.55) 55%, rgba(7,13,31,0.15) 100%)",
+        }}
+      />
+
+      <div
+        style={{
+          position: "relative",
+          display: "flex",
+          flexDirection: "column",
+          gap: "14px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+          }}
+        >
+          <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              backgroundColor:
+                "rgba(251,191,36,0.18)",
+              border:
+                "1px solid rgba(251,191,36,0.45)",
+              color: "#FDE68A",
+              padding: "6px 14px",
+              borderRadius: "8px",
+              fontSize: 20,
+              fontWeight: 800,
+              textTransform: "uppercase",
+            }}
+          >
+            {tournament.organizer}
+          </span>
+
+          <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              color: "#CBD5E1",
+              fontSize: 22,
+              fontWeight: 700,
+            }}
+          >
+            {formatDate(tournament.date)} ·{" "}
+            {tournament.format} ·{" "}
+            {formatNumber(tournament.players)} players
+          </span>
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            fontSize: 60,
+            fontWeight: 900,
+            lineHeight: 1.08,
+            textTransform: "uppercase",
+            letterSpacing: "-0.02em",
+          }}
+        >
+          {tournament.name}
+        </div>
+
+        <div
+          style={{
+            display: "flex",
+            fontSize: 22,
+            fontWeight: 800,
+            color: "#38BDF8",
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+          }}
+        >
+          CARD META · TOURNAMENT REPORT
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -306,132 +437,13 @@ export default async function TournamentOgImage({
     tournament.bannerUrl
   );
 
+  const markup = tournamentImageMarkup(
+    tournament,
+    bannerDataUrl
+  );
+
   try {
-    return new ImageResponse(
-      (
-        <div
-          style={{
-            width: "100%",
-            height: "100%",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-end",
-            position: "relative",
-            backgroundColor: FALLBACK_BACKGROUND,
-            padding: "56px",
-            color: "#FFFFFF",
-          }}
-        >
-          {bannerDataUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={bannerDataUrl}
-              alt=""
-              style={{
-                display: "flex",
-                position: "absolute",
-                top: 0,
-                left: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                opacity: 0.78,
-              }}
-            />
-          )}
-
-          <div
-            style={{
-              display: "flex",
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: "100%",
-              height: "100%",
-              background:
-                "linear-gradient(to top, rgba(7,13,31,0.96) 10%, rgba(7,13,31,0.55) 55%, rgba(7,13,31,0.15) 100%)",
-            }}
-          />
-
-          <div
-            style={{
-              position: "relative",
-              display: "flex",
-              flexDirection: "column",
-              gap: "14px",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-              }}
-            >
-              <span
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  backgroundColor:
-                    "rgba(251,191,36,0.18)",
-                  border:
-                    "1px solid rgba(251,191,36,0.45)",
-                  color: "#FDE68A",
-                  padding: "6px 14px",
-                  borderRadius: "8px",
-                  fontSize: 20,
-                  fontWeight: 800,
-                  textTransform: "uppercase",
-                }}
-              >
-                {tournament.organizer}
-              </span>
-
-              <span
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  color: "#CBD5E1",
-                  fontSize: 22,
-                  fontWeight: 700,
-                }}
-              >
-                {formatDate(tournament.date)} ·{" "}
-                {tournament.format} ·{" "}
-                {formatNumber(tournament.players)} players
-              </span>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                fontSize: 60,
-                fontWeight: 900,
-                lineHeight: 1.08,
-                textTransform: "uppercase",
-                letterSpacing: "-0.02em",
-              }}
-            >
-              {tournament.name}
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                fontSize: 22,
-                fontWeight: 800,
-                color: "#38BDF8",
-                letterSpacing: "0.14em",
-                textTransform: "uppercase",
-              }}
-            >
-              CARD META · TOURNAMENT REPORT
-            </div>
-          </div>
-        </div>
-      ),
-      size
-    );
+    return new ImageResponse(markup, size);
   } catch (error) {
     console.error(
       "TOURNAMENT OG IMAGE ERROR:",

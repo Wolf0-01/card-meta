@@ -19,7 +19,7 @@ export default function Logo({
       aria-label="Card Meta Home"
     >
       <svg
-        xmlns="http://w3.org"
+        xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 365 72"
         fill="none"
         className={`${className} transition-transform duration-200 group-hover:scale-[1.02]`}

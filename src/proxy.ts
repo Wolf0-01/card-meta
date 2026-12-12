@@ -29,6 +29,11 @@ const tournamentEditorPagePatterns = [
   /^\/tournaments\/[^/]+\/edit(?:\/|$)/,
 ];
 
+const characterEditorPagePatterns = [
+  /^\/characters\/new(?:\/|$)/,
+  /^\/characters\/[^/]+\/edit(?:\/|$)/,
+];
+
 const adminPagePatterns = [
   /^\/admin(?:\/|$)/,
 ];
@@ -40,6 +45,7 @@ const protectedPagePatterns = [
   ...guideEditorPagePatterns,
   ...newsEditorPagePatterns,
   ...tournamentEditorPagePatterns,
+  ...characterEditorPagePatterns,
   ...adminPagePatterns,
 ];
 
@@ -85,6 +91,15 @@ function isTournamentEditorPage(
   return matchesAny(
     pathname,
     tournamentEditorPagePatterns
+  );
+}
+
+function isCharacterEditorPage(
+  pathname: string
+) {
+  return matchesAny(
+    pathname,
+    characterEditorPagePatterns
   );
 }
 
@@ -167,6 +182,16 @@ export async function proxy(
     );
   }
 
+  if (
+    isCharacterEditorPage(pathname) &&
+    session.role !== "ADMIN" &&
+    session.role !== "EDITOR"
+  ) {
+    return NextResponse.redirect(
+      new URL("/characters", request.url)
+    );
+  }
+
   return NextResponse.next();
 }
 
@@ -181,6 +206,8 @@ export const config = {
     "/news/:slug/edit/:path*",
     "/tournaments/new/:path*",
     "/tournaments/:slug/edit/:path*",
+    "/characters/new/:path*",
+    "/characters/:slug/edit/:path*",
     "/admin/:path*",
   ],
 };
