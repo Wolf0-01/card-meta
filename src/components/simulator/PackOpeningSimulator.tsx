@@ -946,88 +946,8 @@ export default function PackOpeningSimulator() {
         </div>
       ) : box ? (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <StatCard
-              label="Packs Opened"
-              value={formatNumber(packsOpened)}
-              hint={`of ${formatNumber(box.packs)}`}
-              accent="text-blue-300"
-            />
-
-            <StatCard
-              label="Packs Left"
-              value={formatNumber(packsLeft)}
-              hint={`${formatNumber(
-                box.copies
-              )} copies in box`}
-              accent="text-white"
-            />
-
-            <StatCard
-              label="Gems Spent"
-              value={formatNumber(gemsSpent)}
-              hint="50 gems per pack"
-              accent="text-cyan-300"
-            />
-
-            <StatCard
-              label="UR / SR pulled"
-              value={`${formatNumber(
-                rarityStats.UR
-              )} / ${formatNumber(
-                rarityStats.SR
-              )}`}
-              hint="This box session"
-              accent="text-amber-300"
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => openPacks(1)}
-              disabled={packsLeft <= 0}
-              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-black uppercase tracking-[0.12em] text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <PackageOpen className="h-4 w-4" />
-              Open 1 Pack
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openPacks(10)}
-              disabled={packsLeft <= 0}
-              className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 px-4 py-2.5 text-xs font-black uppercase tracking-[0.12em] text-amber-950 shadow-[0_0_26px_-8px_rgba(251,191,36,0.9)] transition-transform hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <Sparkles className="h-4 w-4" />
-              Open 10 Packs
-            </button>
-
-            <button
-              type="button"
-              onClick={resetBox}
-              disabled={packsOpened === 0}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-[#070D1F] px-4 py-2.5 text-xs font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              <RotateCcw className="h-4 w-4" />
-              Reset Box
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                setShowPool((visible) => !visible)
-              }
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-[#070D1F] px-4 py-2.5 text-xs font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
-            >
-              <Layers className="h-4 w-4" />
-              {showPool
-                ? "Hide Box Pool"
-                : "Show Box Pool"}
-            </button>
-          </div>
-
-          <div className="mx-auto flex min-h-[410px] w-full max-w-[320px] flex-col justify-between rounded-2xl border border-slate-700/60 bg-[#0B132B] p-3.5 sm:min-h-[430px] sm:max-w-[340px]">
+          <div className="lg:grid lg:grid-cols-[340px_1fr] lg:items-start lg:gap-5">
+            <div className="mx-auto flex min-h-[410px] w-full max-w-[320px] flex-col justify-between rounded-2xl border border-slate-700/60 bg-[#0B132B] p-3.5 sm:min-h-[430px] sm:max-w-[340px] lg:mx-0">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
                 <p className="text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
@@ -1132,6 +1052,140 @@ export default function PackOpeningSimulator() {
                 </p>
               </div>
             ) : null}
+            </div>
+
+            <div className="mt-3 rounded-2xl border border-slate-700/60 bg-[#0B132B] p-3 sm:p-4 lg:mt-0 lg:flex lg:min-h-[430px] lg:flex-col lg:justify-between">
+              <div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <StatCard
+                    label="Packs Opened"
+                    value={formatNumber(packsOpened)}
+                    hint={`of ${formatNumber(box.packs)}`}
+                    accent="text-blue-300"
+                  />
+
+                  <StatCard
+                    label="Packs Left"
+                    value={formatNumber(packsLeft)}
+                    hint={`${formatNumber(
+                      box.copies
+                    )} copies in box`}
+                    accent="text-white"
+                  />
+
+                  <StatCard
+                    label="Gems Spent"
+                    value={formatNumber(gemsSpent)}
+                    hint="50 gems per pack"
+                    accent="text-cyan-300"
+                  />
+
+                  <StatCard
+                    label="UR / SR pulled"
+                    value={`${formatNumber(
+                      rarityStats.UR
+                    )} / ${formatNumber(
+                      rarityStats.SR
+                    )}`}
+                    hint="This box session"
+                    accent="text-amber-300"
+                  />
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => openPacks(1)}
+                    disabled={packsLeft <= 0}
+                    className="group flex items-center justify-between gap-3 rounded-xl bg-sky-600 px-3.5 py-3 text-left text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <PackageOpen className="h-5 w-5 shrink-0" />
+
+                      <span className="min-w-0">
+                        <span className="block text-xs font-black uppercase tracking-[0.12em]">
+                          Open 1 Pack
+                        </span>
+
+                        <span className="mt-0.5 block text-[9px] font-semibold text-sky-100/80">
+                          3 cards
+                        </span>
+                      </span>
+                    </span>
+
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-black/15 px-1.5 py-1 text-[10px] font-black tabular-nums">
+                      <Image
+                        src="/icons/gem.png"
+                        alt=""
+                        width={12}
+                        height={12}
+                        unoptimized
+                        className="h-3 w-3 object-contain"
+                      />
+                      50
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openPacks(10)}
+                    disabled={packsLeft <= 0}
+                    className="group flex items-center justify-between gap-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 px-3.5 py-3 text-left font-black text-slate-950 transition-colors hover:from-amber-400 hover:to-yellow-400 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5">
+                      <Sparkles className="h-5 w-5 shrink-0" />
+
+                      <span className="min-w-0">
+                        <span className="block text-xs font-black uppercase tracking-[0.12em]">
+                          Open 10 Packs
+                        </span>
+
+                        <span className="mt-0.5 block text-[9px] font-bold text-slate-900/70">
+                          30 cards
+                        </span>
+                      </span>
+                    </span>
+
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-black/10 px-1.5 py-1 text-[10px] font-black tabular-nums">
+                      <Image
+                        src="/icons/gem.png"
+                        alt=""
+                        width={12}
+                        height={12}
+                        unoptimized
+                        className="h-3 w-3 object-contain"
+                      />
+                      500
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={resetBox}
+                  disabled={packsOpened === 0}
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700/70 bg-[#070D1F]/90 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  Reset Box
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPool((visible) => !visible)
+                  }
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700/70 bg-[#070D1F]/90 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  {showPool
+                    ? "Hide Box Pool"
+                    : "Show Box Pool"}
+                </button>
+              </div>
+            </div>
           </div>
 
           {batchPulls.length > 3 && (
