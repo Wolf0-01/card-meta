@@ -13,8 +13,6 @@ import {
 
 import {
   ChevronDown,
-  ChevronRight,
-  ChevronsRight,
   Layers,
   PackageOpen,
   RotateCcw,
@@ -536,12 +534,6 @@ export default function PackOpeningSimulator() {
     );
   }
 
-  function revealAllCards() {
-    setRevealedIndex(
-      Math.max(0, currentPack.length - 1)
-    );
-  }
-
   function clearCurrentPack() {
     setCurrentPack([]);
     setRevealedIndex(0);
@@ -1035,7 +1027,16 @@ export default function PackOpeningSimulator() {
             </button>
           </div>
 
-          <div className="rounded-2xl border border-slate-700/60 bg-[#0B132B] p-3 sm:p-4">
+          <div
+            className={`
+              rounded-2xl border border-slate-700/60 bg-[#0B132B]
+              ${
+                currentPack.length > 0
+                  ? "mx-auto w-full max-w-sm px-3 py-4 sm:px-4"
+                  : "p-3 sm:p-4"
+              }
+            `}
+          >
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
                 <p className="text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
@@ -1072,7 +1073,7 @@ export default function PackOpeningSimulator() {
                 </p>
               </div>
             ) : activeCard ? (
-              <div className="mx-auto w-40 sm:w-48">
+              <div className="mx-auto w-36 sm:w-44">
                 <div className="relative">
                   {currentPack.map((card, index) => {
                     if (
@@ -1126,39 +1127,7 @@ export default function PackOpeningSimulator() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={revealNextCard}
-                    disabled={!hasMoreCards}
-                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#070D1F] px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-slate-300 transition-colors hover:border-blue-400/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <ChevronRight className="h-3 w-3" />
-                    Next Card
-                  </button>
-
-                  {hasMoreCards ? (
-                    <button
-                      type="button"
-                      onClick={revealAllCards}
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-blue-500"
-                    >
-                      <ChevronsRight className="h-3 w-3" />
-                      Reveal All
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={clearCurrentPack}
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-blue-500"
-                    >
-                      <X className="h-3 w-3" />
-                      Clear Pack
-                    </button>
-                  )}
-                </div>
-
-                <p className="mt-2 text-center text-[8px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                <p className="mt-3 text-center text-[8px] font-bold uppercase tracking-[0.12em] text-slate-500">
                   Card {revealedCardIndex + 1} of{" "}
                   {currentPack.length}
                   <span className="ml-1.5 normal-case tracking-normal text-slate-600">
@@ -1170,26 +1139,26 @@ export default function PackOpeningSimulator() {
                 </p>
               </div>
             ) : null}
-
-            {batchPulls.length > 3 && (
-              <div className="mt-4 border-t border-slate-700/50 pt-3">
-                <p className="mb-2 text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
-                  All pulls from this opening (
-                  {batchPulls.length} cards)
-                </p>
-
-                <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-8">
-                  {batchPulls.map((card, index) => (
-                    <OpenedCard
-                      key={`${card.id}-batch-${index}`}
-                      card={card}
-                      compact
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
+
+          {batchPulls.length > 3 && (
+            <div className="rounded-2xl border border-slate-700/60 bg-[#0B132B] p-3 sm:p-4">
+              <p className="mb-2 text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
+                All pulls from this opening (
+                {batchPulls.length} cards)
+              </p>
+
+              <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 lg:grid-cols-8">
+                {batchPulls.map((card, index) => (
+                  <OpenedCard
+                    key={`${card.id}-batch-${index}`}
+                    card={card}
+                    compact
+                  />
+                ))}
+              </div>
+            </div>
+          )}
 
           {showPool && (
             <div className="space-y-3">
