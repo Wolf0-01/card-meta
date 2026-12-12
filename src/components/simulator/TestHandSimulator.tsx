@@ -13,16 +13,10 @@ import {
 } from "react";
 
 import {
-  Check,
   ChevronDown,
-  CircleAlert,
-  Dices,
-  Plus,
   RotateCcw,
   Search,
-  Shuffle,
   X,
-  Zap,
 } from "lucide-react";
 
 import BanlistBadge from "@/components/cards/BanlistBadge";
@@ -190,8 +184,9 @@ function HandCardTile({
   return (
     <Link
       href={`/cards/${handCard.card.slug}`}
+      title={handCard.card.name}
       className={`
-        group relative block overflow-hidden rounded-xl border bg-[#0B132B] p-1.5
+        group relative block rounded-xl border bg-[#0B132B] p-1.5
         transition-all duration-200 hover:-translate-y-1
         ${style.ring}
       `}
@@ -215,7 +210,7 @@ function HandCardTile({
         <RarityBadge
           rarity={handCard.card.rarity}
           size="sm"
-          className="absolute right-1 top-1"
+          className="absolute -top-2.5 right-0 z-10"
         />
       </div>
 
@@ -232,10 +227,6 @@ function HandCardTile({
           </span>
         )}
       </div>
-
-      <p className="mt-1 line-clamp-2 text-center text-[10px] font-bold text-slate-100">
-        {handCard.card.name}
-      </p>
     </Link>
   );
 }
@@ -1003,14 +994,12 @@ export default function TestHandSimulator() {
                 <div className="flex flex-wrap items-center gap-1.5">
                   {handHasStarter ? (
                     <span className="inline-flex items-center gap-1 rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2 py-1 text-[9px] font-black uppercase tracking-[0.1em] text-emerald-300">
-                      <Check className="h-3 w-3" />
                       Starter in hand
                     </span>
                   ) : null}
 
                   {handHasBrick ? (
                     <span className="inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-1 text-[9px] font-black uppercase tracking-[0.1em] text-amber-300">
-                      <CircleAlert className="h-3 w-3" />
                       Brick in hand
                     </span>
                   ) : null}
@@ -1031,7 +1020,6 @@ export default function TestHandSimulator() {
                   onClick={() => drawOpening(4)}
                   className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-emerald-500"
                 >
-                  <Dices className="h-3.5 w-3.5" />
                   Draw 4 (Going 1st)
                 </button>
 
@@ -1040,7 +1028,6 @@ export default function TestHandSimulator() {
                   onClick={() => drawOpening(5)}
                   className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-sky-500"
                 >
-                  <Dices className="h-3.5 w-3.5" />
                   Draw 5 (Going 2nd)
                 </button>
 
@@ -1050,7 +1037,6 @@ export default function TestHandSimulator() {
                   disabled={pile.length === 0}
                   className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-[#070D1F] px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <Plus className="h-3.5 w-3.5" />
                   +1 Draw
                 </button>
 
@@ -1066,9 +1052,7 @@ export default function TestHandSimulator() {
 
               {hand.length === 0 ? (
                 <div className="mt-3 flex min-h-[12rem] flex-col items-center justify-center rounded-xl border border-dashed border-slate-700/70 bg-[#070D1F]/60 px-4 py-8 text-center">
-                  <Shuffle className="h-9 w-9 text-slate-600" />
-
-                  <p className="mt-2 text-xs font-semibold text-slate-400">
+                  <p className="text-xs font-semibold text-slate-400">
                     Choose Going 1st or Going 2nd
                     to draw your opening hand.
                   </p>
@@ -1147,7 +1131,8 @@ export default function TestHandSimulator() {
                       <div className="flex items-start gap-2">
                         <Link
                           href={`/cards/${card.slug}`}
-                          className="relative w-10 shrink-0 overflow-hidden rounded-md border border-slate-700/60"
+                          title={card.name}
+                          className="relative w-10 shrink-0 rounded-md border border-slate-700/60"
                         >
                           <Image
                             src={
@@ -1158,13 +1143,13 @@ export default function TestHandSimulator() {
                             width={80}
                             height={116}
                             unoptimized
-                            className="h-auto w-full"
+                            className="h-auto w-full rounded-md"
                           />
 
                           <RarityBadge
                             rarity={card.rarity}
                             size="xs"
-                            className="absolute right-0 top-0 scale-75"
+                            className="absolute -top-1.5 right-0 z-10"
                           />
                         </Link>
 
@@ -1251,7 +1236,6 @@ export default function TestHandSimulator() {
                 </p>
 
                 <span className="inline-flex items-center gap-1 text-[9px] font-bold text-slate-400">
-                  <Check className="h-3 w-3 text-emerald-300" />
                   Exact
                 </span>
               </div>
@@ -1353,7 +1337,6 @@ export default function TestHandSimulator() {
                       }
                       className="inline-flex items-center gap-2 rounded-lg border border-violet-400/50 bg-violet-500/15 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-violet-200 transition-colors hover:border-violet-300 hover:bg-violet-500/25"
                     >
-                      <Zap className="h-3.5 w-3.5" />
                       Activate Skill
                     </button>
                   </SkillHoverCard>
