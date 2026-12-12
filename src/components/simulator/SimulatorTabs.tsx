@@ -2,12 +2,6 @@
 
 import { useState } from "react";
 
-import {
-  Hand,
-  PackageOpen,
-  Sparkles,
-} from "lucide-react";
-
 import PackOpeningSimulator from "./PackOpeningSimulator";
 
 import TestHandSimulator from "./TestHandSimulator";
@@ -46,7 +40,6 @@ export default function SimulatorTabs() {
 
         <div className="relative">
           <p className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.18em] text-blue-200">
-            <Sparkles className="h-3 w-3" />
             Card Meta Lab
           </p>
 
@@ -68,11 +61,6 @@ export default function SimulatorTabs() {
             {TABS.map((tab) => {
               const active = mode === tab.id;
 
-              const Icon =
-                tab.id === "packs"
-                  ? PackageOpen
-                  : Hand;
-
               return (
                 <button
                   key={tab.id}
@@ -89,19 +77,6 @@ export default function SimulatorTabs() {
                     }
                   `}
                 >
-                  <span
-                    className={`
-                      flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border
-                      ${
-                        active
-                          ? "border-blue-400/50 bg-blue-500/20 text-blue-200"
-                          : "border-slate-700 bg-[#0B132B] text-slate-500"
-                      }
-                    `}
-                  >
-                    <Icon className="h-4 w-4" />
-                  </span>
-
                   <span className="min-w-0">
                     <span className="block text-[11px] font-black uppercase tracking-[0.12em]">
                       {tab.label}

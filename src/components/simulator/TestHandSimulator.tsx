@@ -17,7 +17,6 @@ import {
   ChevronDown,
   CircleAlert,
   Dices,
-  Hand,
   Plus,
   RotateCcw,
   Search,
@@ -831,10 +830,6 @@ export default function TestHandSimulator() {
             aria-expanded={pickerOpen}
             className="flex w-full items-center gap-3 rounded-xl border border-slate-700/70 bg-[#070D1F] px-3 py-2.5 text-left transition-colors hover:border-blue-400/60"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-300">
-              <Hand className="h-4 w-4" />
-            </span>
-
             <span className="min-w-0 flex-1">
               <span className="block text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
                 Deck
@@ -974,9 +969,7 @@ export default function TestHandSimulator() {
         </div>
       ) : !deck ? (
         <div className="rounded-2xl border border-dashed border-slate-700 bg-[#0B132B]/60 px-6 py-12 text-center">
-          <Hand className="mx-auto h-10 w-10 text-slate-600" />
-
-          <p className="mt-3 text-sm font-black text-white">
+          <p className="text-sm font-black text-white">
             Choose a public deck
           </p>
 
