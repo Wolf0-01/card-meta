@@ -139,37 +139,27 @@ interface OpenedCardProps {
   compact?: boolean;
 
   /**
-   * Cuando existe, el clic sobre la carta avanza la pila
-   * en lugar de navegar a la ficha de la carta.
+   * Cuando existe, la tarjeta se renderiza como botón y
+   * nunca navega fuera del simulador.
    */
-  onAdvance?: () => void;
+  onActivate?: () => void;
 }
 
 function OpenedCard({
   card,
   compact = false,
-  onAdvance,
+  onActivate,
 }: OpenedCardProps) {
-  return (
-    <Link
-      href={`/cards/${card.slug}`}
-      title={card.name}
-      onClick={
-        onAdvance
-          ? (event) => {
-              event.preventDefault();
-              onAdvance();
-            }
-          : undefined
-      }
-      className={`
-        group relative block rounded-xl border
-        transition-all duration-200 hover:-translate-y-1 hover:border-blue-300/70
-        ${OPENED_CARD_STYLES[card.rarity]}
-        ${compact ? "p-1.5" : "p-2"}
-        ${onAdvance ? "cursor-pointer" : ""}
-      `}
-    >
+  const cardClassName = `
+    group relative block w-full rounded-xl border text-left
+    transition-all duration-200 hover:-translate-y-1 hover:border-blue-300/70
+    ${OPENED_CARD_STYLES[card.rarity]}
+    ${compact ? "p-1.5" : "p-2"}
+    ${onActivate ? "cursor-pointer" : ""}
+  `;
+
+  const content = (
+    <>
       <span
         aria-hidden
         className={`
@@ -202,6 +192,29 @@ function OpenedCard({
           `}
         />
       </div>
+    </>
+  );
+
+  if (onActivate) {
+    return (
+      <button
+        type="button"
+        onClick={onActivate}
+        title={card.name}
+        className={cardClassName}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return (
+    <Link
+      href={`/cards/${card.slug}`}
+      title={card.name}
+      className={cardClassName}
+    >
+      {content}
     </Link>
   );
 }
@@ -527,6 +540,20 @@ export default function PackOpeningSimulator() {
     setRevealedIndex(
       Math.max(0, currentPack.length - 1)
     );
+  }
+
+  function clearCurrentPack() {
+    setCurrentPack([]);
+    setRevealedIndex(0);
+  }
+
+  function handleCardActivate() {
+    if (hasMoreCards) {
+      revealNextCard();
+      return;
+    }
+
+    clearCurrentPack();
   }
 
   const groupedCards = useMemo(() => {
@@ -1045,7 +1072,7 @@ export default function PackOpeningSimulator() {
                 </p>
               </div>
             ) : activeCard ? (
-              <div className="mx-auto w-full max-w-[15rem] sm:max-w-[16.5rem]">
+              <div className="mx-auto w-40 sm:w-48">
                 <div className="relative">
                   {currentPack.map((card, index) => {
                     if (
@@ -1064,18 +1091,18 @@ export default function PackOpeningSimulator() {
                         className="absolute inset-0 rounded-xl border border-slate-700/70 bg-gradient-to-br from-[#15234A] via-[#0B132B] to-[#071022] shadow-[0_20px_35px_-20px_rgba(0,0,0,0.95)] transition-transform duration-300"
                         style={{
                           transform: `translateY(${
-                            depth * 10
+                            depth * 8
                           }px) scale(${
                             1 - depth * 0.04
                           })`,
                         }}
                       >
-                        <div className="flex h-full flex-col items-center justify-center gap-2 rounded-xl border border-white/5 bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.18),transparent_68%)]">
-                          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-blue-400/20 bg-blue-500/10 text-blue-300/70">
-                            <Layers className="h-4 w-4" />
+                        <div className="flex h-full flex-col items-center justify-center gap-1.5 rounded-xl border border-white/5 bg-[radial-gradient(circle_at_center,rgba(59,130,246,0.18),transparent_68%)]">
+                          <span className="flex h-7 w-7 items-center justify-center rounded-full border border-blue-400/20 bg-blue-500/10 text-blue-300/70">
+                            <Layers className="h-3.5 w-3.5" />
                           </span>
 
-                          <span className="text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
+                          <span className="text-[7px] font-black uppercase tracking-[0.16em] text-slate-500">
                             Card {index + 1}
                           </span>
                         </div>
@@ -1093,52 +1120,58 @@ export default function PackOpeningSimulator() {
                   >
                     <OpenedCard
                       card={activeCard}
-                      onAdvance={
-                        hasMoreCards
-                          ? revealNextCard
-                          : undefined
-                      }
+                      compact
+                      onActivate={handleCardActivate}
                     />
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-center gap-2">
+                <div className="mt-3 flex items-center justify-center gap-1.5">
                   <button
                     type="button"
                     onClick={revealNextCard}
                     disabled={!hasMoreCards}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-[#070D1F] px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-blue-400/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-[#070D1F] px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-slate-300 transition-colors hover:border-blue-400/60 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    <ChevronRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3 w-3" />
                     Next Card
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={revealAllCards}
-                    disabled={!hasMoreCards}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <ChevronsRight className="h-3.5 w-3.5" />
-                    Reveal All
-                  </button>
+                  {hasMoreCards ? (
+                    <button
+                      type="button"
+                      onClick={revealAllCards}
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-blue-500"
+                    >
+                      <ChevronsRight className="h-3 w-3" />
+                      Reveal All
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={clearCurrentPack}
+                      className="inline-flex items-center gap-1 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-blue-500"
+                    >
+                      <X className="h-3 w-3" />
+                      Clear Pack
+                    </button>
+                  )}
                 </div>
 
-                <p className="mt-2 text-center text-[9px] font-bold uppercase tracking-[0.14em] text-slate-500">
+                <p className="mt-2 text-center text-[8px] font-bold uppercase tracking-[0.12em] text-slate-500">
                   Card {revealedCardIndex + 1} of{" "}
                   {currentPack.length}
                   <span className="ml-1.5 normal-case tracking-normal text-slate-600">
                     ·{" "}
                     {hasMoreCards
                       ? "tap the card for the next one"
-                      : "tap the card to open its page"}
+                      : "tap the card to clear pack"}
                   </span>
                 </p>
               </div>
             ) : null}
 
-            {batchPulls.length >
-              currentPack.length && (
+            {batchPulls.length > 3 && (
               <div className="mt-4 border-t border-slate-700/50 pt-3">
                 <p className="mb-2 text-[8px] font-black uppercase tracking-[0.18em] text-slate-500">
                   All pulls from this opening (
