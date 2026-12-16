@@ -2,9 +2,6 @@ import Link from "next/link";
 
 import {
   ArrowRight,
-  Hammer,
-  Newspaper,
-  Sparkles,
 } from "lucide-react";
 
 import HomeFeedCard from "@/components/home/HomeFeedCard";
@@ -19,8 +16,7 @@ import { getHomeData } from "@/lib/home";
 
 export const revalidate = 60;
 
-const QUICK_LINK_CLASSES =
-  "group flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-700/70 bg-[#0B132B] px-3 text-[9px] font-black uppercase tracking-[0.14em] text-slate-300 transition-colors hover:border-blue-400/70 hover:bg-[#101A36] hover:text-white";
+const QUICK_LINK_CLASSES = "group flex h-10 items-center justify-center rounded border border-sky-300/25 bg-gradient-to-b from-[#3B628C] to-[#2D4D70] px-3 text-center text-[11px] font-black uppercase tracking-[0.1em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-150 hover:-translate-y-0.5 hover:from-[#4773A3] hover:to-[#355A82] hover:border-sky-300/45";
 
 export default async function Home() {
   const data = await getHomeData();
@@ -89,43 +85,7 @@ export default async function Home() {
         </section>
 
         {/* Accesos rápidos en 2 columnas desde móvil */}
-        <section
-          aria-label="Quick links"
-          className="grid grid-cols-2 gap-2 sm:grid-cols-3"
-        >
-          <Link
-            href="/decks/new"
-            className={QUICK_LINK_CLASSES}
-          >
-            <Hammer className="h-3.5 w-3.5 shrink-0 text-blue-300" />
-
-            <span>Deck Builder</span>
-
-            <ArrowRight className="ml-auto h-3 w-3 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
-          </Link>
-
-          <Link
-            href="/simulator"
-            className={QUICK_LINK_CLASSES}
-          >
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-amber-300" />
-
-            <span>Simulator</span>
-
-            <ArrowRight className="ml-auto h-3 w-3 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
-          </Link>
-
-          <Link
-            href="/news"
-            className={QUICK_LINK_CLASSES}
-          >
-            <Newspaper className="h-3.5 w-3.5 shrink-0 text-blue-300" />
-
-            <span>News</span>
-
-            <ArrowRight className="ml-auto h-3 w-3 opacity-40 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
-          </Link>
-        </section>
+        <section aria-label="Quick links" className="grid grid-cols-3 gap-2"><Link href="/decks/new" className={QUICK_LINK_CLASSES}>Deck Builder</Link><Link href="/simulator" className={QUICK_LINK_CLASSES}>Simulator</Link><Link href="/news" className={QUICK_LINK_CLASSES}>News</Link></section>
 
         <section
           aria-labelledby="latest-updates"
