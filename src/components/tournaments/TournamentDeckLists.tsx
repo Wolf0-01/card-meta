@@ -18,7 +18,12 @@ import { getSkillMetaByNames } from "@/lib/skills/meta";
 
 import { getSkillNameKey } from "@/lib/skills/slug";
 
-import type { TournamentDeckEntry } from "@/lib/tournaments";
+import type {
+  TournamentDeckEntry,
+  TournamentPlacement,
+} from "@/lib/tournaments";
+
+import { formatStandingRank } from "@/lib/tournaments/rankings";
 
 import type { MetaDeck } from "@/types/meta";
 
@@ -42,12 +47,18 @@ interface DeckPanelProps {
   deckIndex: number;
 }
 
-function formatTournamentPlace(place: number): string {
-  if (place === 1) return "1st Place";
-  if (place === 2) return "2nd Place";
-  if (place === 3) return "3rd Place";
-  if (place === 4) return "Top 4";
-  return `Top ${place}`;
+function formatTournamentPlace(
+  placement: TournamentPlacement
+): string {
+  const label = placement.placeLabel?.trim();
+
+  if (label) {
+    return label;
+  }
+
+  return formatStandingRank(
+    placement.rank ?? placement.place
+  );
 }
 
 function getDeckLabel(deck: MetaDeck): string {
@@ -372,9 +383,8 @@ export default async function TournamentDeckLists({
               ? placementDecks[0].author.username
               : null);
 
-          const placeLabel = formatTournamentPlace(
-            placement.place
-          );
+          const placeLabel =
+            formatTournamentPlace(placement);
 
           const isMultiDeck =
             placementDecks.length > 1;

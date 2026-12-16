@@ -6,12 +6,40 @@ import { mapPrismaDeck } from "@/lib/mappers/deckMapper";
 
 import { prisma } from "@/lib/prisma";
 
+import {
+  formatStandingRank,
+  getRankOrder,
+  getTournamentRankingMode,
+  type TournamentRankingMode,
+  type TournamentRankValue,
+} from "@/lib/tournaments/rankings";
+
 import type { MetaDeck } from "@/types/meta";
+
+export {
+  formatStandingRank,
+  formatTournamentPlace,
+  formatTournamentRank,
+  getRankOrder,
+  getTournamentRankingMode,
+  hasExplicitGlobalRanking,
+  isGlobalRankEventText,
+  isGlobalRankingTournament,
+  normalizeTournamentRankingMode,
+  type TournamentRankingFormatOptions,
+  type TournamentRankingMode,
+  type TournamentRankingSource,
+  type TournamentRankValue,
+} from "@/lib/tournaments/rankings";
 
 export type TournamentOrganizer = string;
 
 export interface TournamentStandingSeed {
-  rank: number;
+  /**
+   * Número de puesto o etiqueta explícita ya guardada
+   * (por ejemplo "Top 8" o "Global Rank: 1").
+   */
+  rank: TournamentRankValue;
 
   player: string;
 
@@ -59,7 +87,18 @@ export interface TournamentDeckLink {
 }
 
 export interface TournamentPlacement {
+  /** Valor numérico usado para ordenar y estilizar el puesto. */
   place: number;
+
+  /** Rank original tal como se guardó en el reporte. */
+  rank: TournamentRankValue;
+
+  /**
+   * Etiqueta pública del puesto según Duel Links Meta:
+   * "1st Place", "2nd Place", "Top 4", "Top 8",
+   * "Global Rank: 1", etc.
+   */
+  placeLabel: string;
 
   player: string;
 
@@ -106,6 +145,9 @@ export interface TournamentEvent {
   players: number;
 
   format: string;
+
+  /** Estilo de etiquetas del reporte (Top Cut o ranking global). */
+  rankingMode: TournamentRankingMode;
 
   bannerUrl: string | null;
 
@@ -199,13 +241,39 @@ function parseStanding(
       ? record.archetype.trim()
       : "";
 
-  const rank =
-    typeof record.rank === "number" &&
-    Number.isFinite(record.rank)
-      ? Math.max(1, Math.floor(record.rank))
-      : 0;
+  const rawRank =
+    record.rank ??
+    record.placement ??
+    record.place;
 
-  if (!player || !archetype || rank === 0) {
+  let rank: TournamentRankValue = 0;
+
+  if (
+    typeof rawRank === "number" &&
+    Number.isFinite(rawRank)
+  ) {
+    rank = Math.max(1, Math.floor(rawRank));
+  } else if (typeof rawRank === "string") {
+    const cleanRank = rawRank.trim();
+
+    if (!cleanRank) {
+      return null;
+    }
+
+    if (/^\d+$/.test(cleanRank)) {
+      rank = Math.max(1, Number(cleanRank));
+    } else {
+      // Etiquetas explícitas como "Top 8" o "Global Rank: 1".
+      rank = cleanRank;
+    }
+  }
+
+  if (
+    !player ||
+    !archetype ||
+    rank === 0 ||
+    rank === ""
+  ) {
     return null;
   }
 
@@ -266,7 +334,11 @@ export function parseTournamentStandings(
       ): standing is TournamentStandingSeed =>
         standing !== null
     )
-    .sort((a, b) => a.rank - b.rank);
+    .sort(
+      (a, b) =>
+        getRankOrder(a.rank) -
+        getRankOrder(b.rank)
+    );
 }
 
 interface PublicDeckRow {
@@ -331,6 +403,13 @@ function buildTournamentEvent(
   standings: TournamentStandingSeed[],
   decksById: Map<string, PublicDeckRow>
 ): TournamentEvent | null {
+  const rankingMode =
+    getTournamentRankingMode({
+      name: tournament.name,
+      format: tournament.format,
+      standings,
+    });
+
   const placements: TournamentPlacement[] =
     standings.map((standing) => {
       const linkedDecks = standing.deckIds.flatMap(
@@ -344,7 +423,14 @@ function buildTournamentEvent(
       const deck = linkedDecks[0] ?? null;
 
       return {
-        place: standing.rank,
+        place: getRankOrder(standing.rank),
+
+        rank: standing.rank,
+
+        placeLabel: formatStandingRank(
+          standing.rank,
+          rankingMode
+        ),
 
         player: standing.player,
 
@@ -386,6 +472,8 @@ function buildTournamentEvent(
     players: tournament.playerCount,
 
     format: tournament.format,
+
+    rankingMode,
 
     bannerUrl: tournament.bannerUrl,
 

@@ -16,6 +16,13 @@ import type {
 
 import { TournamentError } from "./errors";
 
+import {
+  getRankOrder,
+  getTournamentRankingMode,
+  type TournamentRankingMode,
+  type TournamentRankValue,
+} from "./rankings";
+
 import { slugifyTournamentName } from "./slug";
 
 import {
@@ -25,7 +32,7 @@ import {
 } from "./validation";
 
 interface NormalizedStanding {
-  rank: number;
+  rank: TournamentRankValue;
 
   player: string;
 
@@ -66,11 +73,56 @@ function normalizeDeckIds(
   return ids;
 }
 
+function normalizeRankForMode(
+  rank: TournamentRankValue,
+  rankingMode?: TournamentRankingMode
+): TournamentRankValue {
+  if (rankingMode !== "global") {
+    return rank;
+  }
+
+  if (
+    typeof rank === "number" &&
+    Number.isFinite(rank)
+  ) {
+    return `Global Rank: ${Math.max(
+      1,
+      Math.floor(rank)
+    )}`;
+  }
+
+  if (typeof rank === "string") {
+    const cleanRank = rank.trim();
+
+    if (/^\d+$/.test(cleanRank)) {
+      return `Global Rank: ${Math.max(
+        1,
+        Number(cleanRank)
+      )}`;
+    }
+
+    // Respeta etiquetas explícitas como "Global Rank: 1"
+    // o "DLv. MAX".
+    return cleanRank;
+  }
+
+  return rank;
+}
+
 function normalizeStanding(
-  standing: TournamentCreateInput["standings"][number]
+  standing: TournamentCreateInput["standings"][number],
+  rankingMode?: TournamentRankingMode
 ): NormalizedStanding {
+  const rank = normalizeRankForMode(
+    standing.rank,
+    rankingMode
+  );
+
   return {
-    rank: standing.rank,
+    rank:
+      typeof rank === "string"
+        ? rank.trim()
+        : rank,
 
     player: standing.player.trim(),
 
@@ -84,7 +136,9 @@ function sortStandings(
   standings: NormalizedStanding[]
 ): NormalizedStanding[] {
   return [...standings].sort(
-    (a, b) => a.rank - b.rank
+    (a, b) =>
+      getRankOrder(a.rank) -
+      getRankOrder(b.rank)
   );
 }
 
@@ -238,11 +292,29 @@ function toEditorStanding(
     unknown
   >;
 
-  const rank =
-    typeof record.rank === "number" &&
-    Number.isFinite(record.rank)
-      ? Math.max(1, Math.floor(record.rank))
-      : 0;
+  const rawRank =
+    record.rank ??
+    record.placement ??
+    record.place;
+
+  let rank: TournamentRankValue = 0;
+
+  if (
+    typeof rawRank === "number" &&
+    Number.isFinite(rawRank)
+  ) {
+    rank = Math.max(1, Math.floor(rawRank));
+  } else if (typeof rawRank === "string") {
+    const cleanRank = rawRank.trim();
+
+    if (!cleanRank) {
+      return null;
+    }
+
+    rank = /^\d+$/.test(cleanRank)
+      ? Math.max(1, Number(cleanRank))
+      : cleanRank;
+  }
 
   const player =
     typeof record.player === "string"
@@ -254,7 +326,7 @@ function toEditorStanding(
       ? record.archetype
       : "";
 
-  if (!rank || !player || !archetype) {
+  if (!rank || rank === "" || !player || !archetype) {
     return null;
   }
 
@@ -315,12 +387,20 @@ function parseEditorStandings(
       ): standing is TournamentEditorStanding =>
         standing !== null
     )
-    .sort((a, b) => a.rank - b.rank);
+    .sort(
+      (a, b) =>
+        getRankOrder(a.rank) -
+        getRankOrder(b.rank)
+    );
 }
 
 function toEditorData(
   tournament: Tournament
 ): TournamentEditorData {
+  const standings = parseEditorStandings(
+    tournament.standings
+  );
+
   return {
     id: tournament.id,
 
@@ -332,6 +412,12 @@ function toEditorData(
 
     format: tournament.format,
 
+    rankingMode: getTournamentRankingMode({
+      name: tournament.name,
+      format: tournament.format,
+      standings,
+    }),
+
     playerCount: tournament.playerCount,
 
     date: tournament.date
@@ -342,9 +428,7 @@ function toEditorData(
 
     description: tournament.description ?? "",
 
-    standings: parseEditorStandings(
-      tournament.standings
-    ),
+    standings,
   };
 }
 
@@ -448,7 +532,12 @@ export async function createTournament(
   const input = parseTournamentCreate(body);
 
   const standings = sortStandings(
-    input.standings.map(normalizeStanding)
+    input.standings.map((standing) =>
+      normalizeStanding(
+        standing,
+        input.rankingMode
+      )
+    )
   );
 
   await ensureDecksExist(
@@ -510,7 +599,12 @@ export async function updateTournament(
 
   const standings = patch.standings
     ? sortStandings(
-        patch.standings.map(normalizeStanding)
+        patch.standings.map((standing) =>
+          normalizeStanding(
+            standing,
+            patch.rankingMode
+          )
+        )
       )
     : null;
 

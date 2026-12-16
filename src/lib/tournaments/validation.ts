@@ -5,9 +5,9 @@ import {
   type TournamentIssue,
 } from "./errors";
 
-export const tournamentStandingSchema =
-  z.object({
-    rank: z.coerce
+const tournamentRankSchema = z
+  .union([
+    z.coerce
       .number()
       .int("The rank must be a whole number")
       .min(1, "The rank must be at least 1")
@@ -15,6 +15,34 @@ export const tournamentStandingSchema =
         256,
         "The rank cannot exceed 256"
       ),
+
+    z
+      .string()
+      .trim()
+      .min(1, "The rank label cannot be empty")
+      .max(
+        80,
+        "The rank label cannot exceed 80 characters"
+      ),
+  ])
+  .transform((value) => {
+    if (
+      typeof value === "string" &&
+      /^\d+$/.test(value.trim())
+    ) {
+      return Number(value.trim());
+    }
+
+    return value;
+  });
+
+export const tournamentRankingModeSchema = z
+  .enum(["standard", "global"])
+  .optional();
+
+export const tournamentStandingSchema =
+  z.object({
+    rank: tournamentRankSchema,
 
     player: z
       .string()
@@ -113,6 +141,13 @@ const tournamentFields = {
       40,
       "The format cannot exceed 40 characters"
     ),
+
+  /**
+   * Selector del editor: "standard" (Top Cut) o "global"
+   * (KC Cup / Goha Rush Festival). Se usa para normalizar
+   * las etiquetas de rank al guardar.
+   */
+  rankingMode: tournamentRankingModeSchema,
 
   playerCount: z.coerce
     .number()

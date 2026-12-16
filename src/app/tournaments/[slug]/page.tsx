@@ -30,7 +30,10 @@ import {
   formatNumber,
 } from "@/lib/format";
 
-import { getTournamentBySlug } from "@/lib/tournaments";
+import {
+  formatStandingRank,
+  getTournamentBySlug,
+} from "@/lib/tournaments";
 
 interface TournamentPageProps {
   params: Promise<{
@@ -344,7 +347,10 @@ export default async function TournamentPage({
                 text-slate-400
               "
             >
-              Top {tournament.topCount} ·{" "}
+              {tournament.rankingMode === "global"
+                ? "Global Ranking"
+                : `Top ${tournament.topCount}`}{" "}
+              ·{" "}
               {tournament.publicListCount} public{" "}
               {tournament.publicListCount === 1
                 ? "list"
@@ -407,6 +413,127 @@ export default async function TournamentPage({
             </div>
           </section>
         )}
+
+        <section
+          aria-label="Final Standings"
+          className="
+            overflow-hidden
+            rounded-xl
+            border
+            border-slate-700/60
+            bg-[#0B132B]
+            ring-1
+            ring-inset
+            ring-white/5
+          "
+        >
+          <div
+            className="
+              flex
+              flex-wrap
+              items-center
+              gap-2
+              border-b
+              border-slate-800
+              px-3
+              py-2.5
+            "
+          >
+            <Trophy className="h-4 w-4 text-amber-300" />
+
+            <h2
+              className="
+                text-[10px]
+                font-black
+                uppercase
+                tracking-[0.2em]
+                text-slate-200
+              "
+            >
+              Final Standings
+            </h2>
+
+            <span
+              className="
+                ml-auto
+                text-[9px]
+                font-black
+                uppercase
+                tabular-nums
+                text-slate-500
+              "
+            >
+              {tournament.placements.length}{" "}
+              {tournament.placements.length === 1
+                ? "placement"
+                : "placements"}
+            </span>
+          </div>
+
+          <ol className="divide-y divide-slate-800">
+            {tournament.placements.map((placement) => {
+              const placeLabel =
+                placement.placeLabel?.trim() ||
+                formatStandingRank(
+                  placement.rank ?? placement.place,
+                  tournament.rankingMode
+                );
+
+              return (
+                <li
+                  key={`${placement.place}-${placement.player}`}
+                  className="
+                    flex
+                    flex-wrap
+                    items-center
+                    gap-x-2.5
+                    gap-y-1
+                    px-3
+                    py-2
+                  "
+                >
+                  <span
+                    className="
+                      min-w-[104px]
+                      text-[10px]
+                      font-black
+                      uppercase
+                      tracking-[0.08em]
+                      text-amber-200
+                    "
+                  >
+                    {placeLabel}
+                  </span>
+
+                  <span className="text-slate-600">–</span>
+
+                  <span className="text-xs font-bold text-slate-100">
+                    {placement.player}
+                  </span>
+
+                  <Link
+                    href={
+                      placement.deck?.href ??
+                      placement.archetypeHref
+                    }
+                    className="
+                      ml-auto
+                      text-[10px]
+                      font-bold
+                      uppercase
+                      tracking-[0.08em]
+                      text-blue-300
+                      transition-colors
+                      hover:text-blue-200
+                    "
+                  >
+                    {placement.archetype}
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
 
         <TournamentDeckLists decks={tournament.podiumDecks} />
 

@@ -35,6 +35,12 @@ import type {
   TournamentEditorData,
 } from "@/lib/tournaments/editor";
 
+import {
+  formatStandingRank,
+  isGlobalRankEventText,
+  type TournamentRankingMode,
+} from "@/lib/tournaments/rankings";
+
 /**
  * Etiqueta compacta del selector de mazos:
  * `<Archetype> — <playerName || author> (<placement || achievement> · <skill>)`.
@@ -99,6 +105,9 @@ const inputClass = `
 
 interface DraftStanding {
   key: string;
+
+  /** Rank original si ya existía (número o etiqueta explícita). */
+  rank?: number | string;
 
   player: string;
 
@@ -173,6 +182,8 @@ function toDraftStandings(
       return {
         key: `standing-${index}`,
 
+        rank: standing.rank ?? undefined,
+
         player: standing.player,
 
         archetype: standing.archetype,
@@ -221,6 +232,20 @@ export default function TournamentEditor({
     useState(
       initialTournament?.description ?? ""
     );
+
+  const [rankingMode, setRankingMode] =
+    useState<TournamentRankingMode>(
+      initialTournament?.rankingMode ?? "standard"
+    );
+
+  const nameFormatIsGlobal =
+    isGlobalRankEventText(name) ||
+    isGlobalRankEventText(format);
+
+  const effectiveRankingMode: TournamentRankingMode =
+    nameFormatIsGlobal || rankingMode === "global"
+      ? "global"
+      : "standard";
 
   const [standings, setStandings] = useState<
     DraftStanding[]
@@ -429,8 +454,24 @@ export default function TournamentEditor({
           (deckId) => deckId.trim().length > 0
         );
 
+        const explicitRank =
+          typeof standing.rank === "string"
+            ? standing.rank.trim()
+            : "";
+
+        const hasExplicitTextRank =
+          explicitRank.length > 0 &&
+          !/^\d+$/.test(explicitRank);
+
+        const rank: number | string =
+          hasExplicitTextRank
+            ? explicitRank
+            : effectiveRankingMode === "global"
+              ? `Global Rank: ${index + 1}`
+              : index + 1;
+
         return {
-          rank: index + 1,
+          rank,
 
           player: standing.player.trim(),
 
@@ -497,6 +538,8 @@ export default function TournamentEditor({
             bannerUrl: bannerUrl.trim(),
 
             description: description.trim(),
+
+            rankingMode: effectiveRankingMode,
 
             standings: payloadStandings,
           }),
@@ -867,6 +910,132 @@ export default function TournamentEditor({
             </div>
           </section>
 
+          <section
+            aria-label="Classification style"
+            className="
+              rounded-xl
+              border
+              border-slate-700/60
+              bg-[#0B132B]
+              p-4
+              ring-1
+              ring-inset
+              ring-white/5
+            "
+          >
+            <div className="mb-3 flex items-center gap-2 border-b border-slate-800 pb-2">
+              <Trophy className="h-3.5 w-3.5 text-blue-300" />
+
+              <h2
+                className="
+                  text-[10px]
+                  font-black
+                  uppercase
+                  tracking-[0.2em]
+                  text-slate-200
+                "
+              >
+                Ranking style
+              </h2>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setRankingMode("standard")
+                }
+                aria-pressed={
+                  effectiveRankingMode === "standard"
+                }
+                disabled={nameFormatIsGlobal}
+                className={`
+                  rounded-lg
+                  border
+                  p-3
+                  text-left
+                  transition-colors
+                  ${
+                    effectiveRankingMode === "standard"
+                      ? "border-blue-400/70 bg-blue-500/15 text-white"
+                      : "border-slate-700/70 bg-[#070D1F] text-slate-300 hover:border-slate-500"
+                  }
+                  disabled:cursor-not-allowed
+                  disabled:opacity-50
+                `}
+              >
+                <span className="block text-[10px] font-black uppercase tracking-[0.1em]">
+                  Standard Top Cut (1st, 2nd, Top 4, Top 8...)
+                </span>
+
+                <span className="mt-1 block text-[9px] leading-relaxed text-slate-400">
+                  Elimination brackets grouped by Top Cut.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setRankingMode("global")
+                }
+                aria-pressed={
+                  effectiveRankingMode === "global"
+                }
+                className={`
+                  rounded-lg
+                  border
+                  p-3
+                  text-left
+                  transition-colors
+                  ${
+                    effectiveRankingMode === "global"
+                      ? "border-amber-400/70 bg-amber-400/15 text-white"
+                      : "border-slate-700/70 bg-[#070D1F] text-slate-300 hover:border-slate-500"
+                  }
+                `}
+              >
+                <span className="block text-[10px] font-black uppercase tracking-[0.1em]">
+                  Global Rank (KC Cup / Goha Rush Festival)
+                </span>
+
+                <span className="mt-1 block text-[9px] leading-relaxed text-slate-400">
+                  Exact global position: Global Rank: 1, 2, 3...
+                </span>
+              </button>
+            </div>
+
+            {nameFormatIsGlobal && (
+              <p className="mt-2 text-[9px] leading-relaxed text-amber-200">
+                Detected from the event name or format as a
+                global ranking event. Standings will use
+                Global Rank: N labels.
+              </p>
+            )}
+
+            <p className="mt-2 text-[9px] leading-relaxed text-slate-500">
+              Preview:{" "}
+              {formatStandingRank(
+                1,
+                effectiveRankingMode
+              )}{" "}
+              ·{" "}
+              {formatStandingRank(
+                2,
+                effectiveRankingMode
+              )}{" "}
+              ·{" "}
+              {formatStandingRank(
+                3,
+                effectiveRankingMode
+              )}{" "}
+              ·{" "}
+              {formatStandingRank(
+                4,
+                effectiveRankingMode
+              )}
+            </p>
+          </section>
+
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
             <div className="flex items-center gap-2">
               <Swords className="h-3.5 w-3.5 text-blue-300" />
@@ -949,25 +1118,30 @@ export default function TournamentEditor({
                 >
                   <div className="flex flex-wrap items-end gap-2">
                     <span
-                      aria-hidden
+                      title={`Placement ${index + 1}`}
                       className="
                         flex
                         h-9
-                        w-9
+                        min-w-9
                         shrink-0
                         items-center
                         justify-center
+                        whitespace-nowrap
                         rounded-lg
                         border
                         border-amber-400/30
                         bg-amber-400/10
-                        text-[10px]
+                        px-2
+                        text-[9px]
                         font-black
                         tabular-nums
                         text-amber-200
                       "
                     >
-                      {index + 1}
+                      {formatStandingRank(
+                        standing.rank ?? index + 1,
+                        effectiveRankingMode
+                      )}
                     </span>
 
                     <label className="min-w-[150px] flex-1 space-y-0.5">

@@ -22,6 +22,8 @@ import type {
   TournamentPlacement,
 } from "@/lib/tournaments";
 
+import { formatStandingRank } from "@/lib/tournaments/rankings";
+
 interface TournamentResultCardProps {
   event: TournamentEvent;
 
@@ -570,8 +572,9 @@ export default function TournamentResultCard({
             .slice(1)
             .map((placement) => (
               <PodiumRow
-                key={`${event.slug}-${placement.place}`}
+                key={`${event.slug}-${placement.place}-${placement.player}`}
                 placement={placement}
+                rankingMode={event.rankingMode}
               />
             ))}
         </div>
@@ -582,12 +585,22 @@ export default function TournamentResultCard({
 
 interface PodiumRowProps {
   placement: TournamentPlacement;
+
+  rankingMode?: TournamentEvent["rankingMode"];
 }
 
 function PodiumRow({
   placement,
+  rankingMode = "standard",
 }: PodiumRowProps) {
   const card = placement.signatureCard;
+
+  const placeLabel =
+    placement.placeLabel?.trim() ||
+    formatStandingRank(
+      placement.rank ?? placement.place,
+      rankingMode
+    );
 
   return (
     <div
@@ -603,16 +616,19 @@ function PodiumRow({
       "
     >
       <span
+        title={placeLabel}
         className={`
           flex
           h-5
-          w-5
+          min-w-5
           shrink-0
           items-center
           justify-center
+          whitespace-nowrap
           rounded
           border
-          text-[8px]
+          px-1.5
+          text-[7px]
           font-black
           tabular-nums
           ${
@@ -621,7 +637,7 @@ function PodiumRow({
           }
         `}
       >
-        {placement.place}
+        {placeLabel}
       </span>
 
       <div

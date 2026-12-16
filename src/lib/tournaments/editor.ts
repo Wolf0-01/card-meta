@@ -1,5 +1,11 @@
+import type {
+  TournamentRankingMode,
+  TournamentRankValue,
+} from "./rankings";
+
 export interface TournamentEditorStanding {
-  rank: number;
+  /** Número de puesto o etiqueta explícita ya guardada. */
+  rank: TournamentRankValue;
 
   player: string;
 
@@ -29,6 +35,9 @@ export interface TournamentEditorData {
   organizer: string;
 
   format: string;
+
+  /** Estilo de etiquetas del reporte (Top Cut o ranking global). */
+  rankingMode: TournamentRankingMode;
 
   playerCount: number;
 

@@ -8,6 +8,11 @@ import UserAchievementsAndDecks, {
   type TournamentResultRow,
 } from "@/components/user/UserAchievementsAndDecks";
 import { prisma } from "@/lib/prisma";
+import {
+  formatStandingRank,
+  getTournamentRankingMode,
+  type TournamentRankingMode,
+} from "@/lib/tournaments/rankings";
 import { getPublicUserProfile } from "@/lib/users/profile";
 
 interface Props {
@@ -45,18 +50,19 @@ const ROLE_BADGES: Record<string, { label: string; className: string }> = {
   },
 };
 
-function parsePlace(raw: unknown): string {
+function parsePlace(
+  raw: unknown,
+  rankingMode: TournamentRankingMode
+): string {
   if (raw === null || raw === undefined) return "Top Cut";
   const clean = String(raw).trim();
-  const lower = clean.toLowerCase();
-  if (clean === "1" || lower === "1st" || lower === "1st place") return "1st Place";
-  if (clean === "2" || lower === "2nd" || lower === "2nd place") return "2nd Place";
-  if (clean === "3" || lower === "3rd" || lower === "3rd place") return "3rd Place";
-  if (clean === "4" || lower === "4th" || lower === "top 4") return "Top 4";
-  if (clean === "8" || lower === "8th" || lower === "top 8") return "Top 8";
-  if (clean === "16" || lower === "16th" || lower === "top 16") return "Top 16";
-  if (/^\d+$/.test(clean)) return "Top " + clean;
-  return clean || "Top Cut";
+  if (!clean) return "Top Cut";
+  return (
+    formatStandingRank(
+      typeof raw === "number" ? raw : clean,
+      rankingMode
+    ) || "Top Cut"
+  );
 }
 
 export default async function UserProfilePage({ params }: Props) {
@@ -91,6 +97,7 @@ export default async function UserProfilePage({ params }: Props) {
     select: {
       slug: true,
       name: true,
+      format: true,
       date: true,
       standings: true,
     },
@@ -102,6 +109,11 @@ export default async function UserProfilePage({ params }: Props) {
 
   for (const t of tournaments) {
     if (!Array.isArray(t.standings)) continue;
+    const rankingMode = getTournamentRankingMode({
+      name: t.name,
+      format: t.format,
+      standings: t.standings as unknown[],
+    });
     for (const rawEntry of t.standings as Array<Record<string, unknown>>) {
       const entryDeckId =
         typeof rawEntry.deckId === "string" ? rawEntry.deckId : undefined;
@@ -123,7 +135,7 @@ export default async function UserProfilePage({ params }: Props) {
         tournamentSlug: t.slug,
         tournamentName: t.name,
         date: t.date,
-        placeLabel: parsePlace(rawPlace),
+        placeLabel: parsePlace(rawPlace, rankingMode),
         deckId: entryDeckId,
       });
     }
