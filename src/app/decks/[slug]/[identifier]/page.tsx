@@ -11,6 +11,7 @@ import { getCurrentUser } from "@/lib/auth/currentUser";
 import { canManageGuides } from "@/lib/auth/roles";
 import { getDeckArchetypeSlug } from "@/lib/decks/archetypeLabel";
 import { calculateDeckGemEstimate } from "@/lib/decks/gemCalculator";
+import { isDeckLockedForUser } from "@/lib/decks/locking";
 import { getSkillMetaByName } from "@/lib/skills/meta";
 import { findDeckByIdentifier } from "@/services/decks";
 
@@ -128,6 +129,17 @@ export default async function DeckPage({ params }: Props) {
 
   const createdAtDate = new Date(deck.createdAt);
 
+  const isOwner =
+    Boolean(user) && user?.id === deck.authorId;
+
+  const isLocked =
+    isOwner && user
+      ? await isDeckLockedForUser(
+          deck.id,
+          user.role
+        )
+      : false;
+
   const sameArchetypeFilter = deck.archetype?.id
     ? { archetypeId: deck.archetype.id }
     : { slug: deck.slug };
@@ -236,7 +248,8 @@ export default async function DeckPage({ params }: Props) {
           prevDeckHref={prevDeckHref}
           nextDeckHref={nextDeckHref}
           canViewPlayerProfile={canManageGuides(user)}
-          isOwner={Boolean(user) && user?.id === deck.authorId}
+          isOwner={isOwner}
+          isLocked={isLocked}
         />
 
         <CommentsSection

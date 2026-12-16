@@ -29,7 +29,10 @@ export async function GET() {
   }
 
   try {
-    const decks = await listUserDecks(user.id);
+    const decks = await listUserDecks(
+      user.id,
+      user.role
+    );
 
     return NextResponse.json({
       decks,

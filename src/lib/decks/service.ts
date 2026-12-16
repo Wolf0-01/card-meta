@@ -37,6 +37,13 @@ import {
 } from "./achievements";
 
 import {
+  DECK_LOCKED_MESSAGE,
+  getLockedDeckIdsForUser,
+  isDeckLockedForUser,
+  type DeckUserRole,
+} from "./locking";
+
+import {
   countDeckCards,
   normalizeDeckCards,
   parseDeckCreate,
@@ -187,6 +194,9 @@ export interface UserDeckSummary {
   proofUrl: string | null;
 
   verified: boolean;
+
+  /** Inmutable para el autor USER por estar ligado a torneo. */
+  locked: boolean;
 
   archetype: {
     id: string;
@@ -550,6 +560,13 @@ function forbidden() {
   );
 }
 
+function lockedForUser() {
+  return new DeckError(
+    "FORBIDDEN",
+    DECK_LOCKED_MESSAGE
+  );
+}
+
 function withBanlistStatus(
   cards: NormalizedDeckCard[],
   banlistByCard: Map<number, ResolvedCardInfo>
@@ -594,6 +611,8 @@ function assertResultPlacement(
 
 interface DeckResultOptions {
   isStaff?: boolean;
+
+  role?: DeckUserRole;
 }
 
 interface PrismaDeckSummary {
@@ -678,6 +697,8 @@ function mapUserDeckSummary(
     proofUrl: deck.proofUrl,
 
     verified: deck.verified,
+
+    locked: false,
 
     archetype: deck.archetype,
 
@@ -895,6 +916,14 @@ export async function updateUserDeck(
     throw forbidden();
   }
 
+  const role: DeckUserRole =
+    options.role ??
+    (options.isStaff ? "ADMIN" : "USER");
+
+  if (await isDeckLockedForUser(deckId, role)) {
+    throw lockedForUser();
+  }
+
   const cards = patch.cards
     ? normalizeDeckCards(patch.cards)
     : existing.cards.map((card) => ({
@@ -1103,7 +1132,8 @@ export async function updateUserDeck(
 
 export async function deleteUserDeck(
   userId: string,
-  deckId: string
+  deckId: string,
+  userRole: DeckUserRole = "USER"
 ) {
   const deck = await prisma.deck.findUnique({
     where: {
@@ -1121,6 +1151,10 @@ export async function deleteUserDeck(
 
   if (deck.authorId !== userId) {
     throw forbidden();
+  }
+
+  if (await isDeckLockedForUser(deckId, userRole)) {
+    throw lockedForUser();
   }
 
   await prisma.deck.delete({
@@ -1165,7 +1199,8 @@ export async function getDeckForViewer(
 }
 
 export async function listUserDecks(
-  userId: string
+  userId: string,
+  userRole: DeckUserRole = "USER"
 ): Promise<UserDeckSummary[]> {
   const decks = await prisma.deck.findMany({
     where: {
@@ -1194,7 +1229,16 @@ export async function listUserDecks(
     },
   });
 
-  return decks.map(mapUserDeckSummary);
+  const lockedIds = await getLockedDeckIdsForUser(
+    decks.map((deck) => deck.id),
+    userRole
+  );
+
+  return decks.map((deck) => ({
+    ...mapUserDeckSummary(deck),
+
+    locked: lockedIds.has(deck.id),
+  }));
 }
 
 export interface PendingCompetitiveResult

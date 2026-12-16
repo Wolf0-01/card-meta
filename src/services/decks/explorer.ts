@@ -9,6 +9,10 @@ import {
 import { listPendingCompetitiveResults } from "@/lib/decks/service";
 
 import type { DuelFormat } from "@/lib/duelFormat";
+import {
+  DEFAULT_DECK_TIMEFRAME,
+  type DeckTimeframe,
+} from "@/lib/decks/timeframe";
 
 export async function findPublicDeckExplorer(
   options: PublicDeckExplorerOptions = {}
@@ -17,9 +21,13 @@ export async function findPublicDeckExplorer(
 }
 
 export async function findPublicDeckArchetypeGroups(
-  format: DuelFormat = "speed"
+  format: DuelFormat = "speed",
+  timeframe: DeckTimeframe = DEFAULT_DECK_TIMEFRAME
 ) {
-  return getPublicDeckArchetypeGroups(format);
+  return getPublicDeckArchetypeGroups(
+    format,
+    timeframe
+  );
 }
 
 export async function findArchetypeBreakdown(

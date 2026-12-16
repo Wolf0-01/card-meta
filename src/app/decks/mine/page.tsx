@@ -37,7 +37,7 @@ export default async function MyDecksPage({
   }
 
   const [decks, params] = await Promise.all([
-    listUserDecks(user.id),
+    listUserDecks(user.id, user.role),
 
     searchParams,
   ]);

@@ -32,6 +32,11 @@ import {
 } from "@/lib/decks/achievements";
 
 import {
+  normalizeDeckTimeframe,
+  type DeckTimeframe,
+} from "@/lib/decks/timeframe";
+
+import {
   findPendingCompetitiveResults,
   findPublicDeckArchetypeGroups,
   findPublicDeckExplorer,
@@ -52,6 +57,7 @@ interface DecksPageProps {
     skill?: string;
     format?: string;
     archetype?: string;
+    timeframe?: string;
     page?: string;
   }>;
 }
@@ -62,6 +68,7 @@ function buildPageHref(
     skill?: string;
     archetype?: string;
     format?: string;
+    timeframe?: DeckTimeframe;
   },
   page: number
 ): string {
@@ -81,6 +88,10 @@ function buildPageHref(
 
   if (base.format === "rush") {
     params.set("format", "rush");
+  }
+
+  if (base.timeframe && base.timeframe !== "30d") {
+    params.set("timeframe", base.timeframe);
   }
 
   if (page > 1) {
@@ -113,6 +124,10 @@ export default async function DecksPage({
       ? "rush"
       : "speed";
 
+  const timeframe = normalizeDeckTimeframe(
+    params.timeframe
+  );
+
   const parsedPage = Number(params.page);
 
   const page =
@@ -131,11 +146,15 @@ export default async function DecksPage({
         skill,
         format,
         archetype,
+        timeframe,
         page,
         pageSize: 24,
       }),
 
-      findPublicDeckArchetypeGroups(format),
+      findPublicDeckArchetypeGroups(
+        format,
+        timeframe
+      ),
 
       isStaff
         ? findPendingCompetitiveResults()
@@ -145,7 +164,8 @@ export default async function DecksPage({
   const hasFilters =
     search.length > 0 ||
     skill.length > 0 ||
-    archetype.length > 0;
+    archetype.length > 0 ||
+    timeframe !== "30d";
 
   const formatSuffix =
     format === "rush" ? "?format=rush" : "";
@@ -203,6 +223,10 @@ export default async function DecksPage({
 
     if (format === "rush") {
       next.set("format", "rush");
+    }
+
+    if (timeframe !== "30d") {
+      next.set("timeframe", timeframe);
     }
 
     if (
@@ -308,6 +332,7 @@ export default async function DecksPage({
           initialSearch={search}
           initialSkill={skill}
           initialFormat={format}
+          initialTimeframe={timeframe}
           skills={result.skills}
           total={result.total}
         />
@@ -569,6 +594,7 @@ export default async function DecksPage({
                         skill,
                         archetype,
                         format,
+                        timeframe,
                       },
                       result.page - 1
                     )}
@@ -602,6 +628,7 @@ export default async function DecksPage({
                         skill,
                         archetype,
                         format,
+                        timeframe,
                       },
                       result.page + 1
                     )}

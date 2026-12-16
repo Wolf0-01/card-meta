@@ -13,6 +13,12 @@ import {
 import { pickDeckEmblem } from "@/lib/decks/emblem";
 
 import {
+  buildDeckTimeframeWhere,
+  DEFAULT_DECK_TIMEFRAME,
+  type DeckTimeframe,
+} from "@/lib/decks/timeframe";
+
+import {
   normalizeDuelFormat,
   type DuelFormat,
 } from "@/lib/duelFormat";
@@ -359,6 +365,12 @@ export interface PublicDeckExplorerOptions {
   /** Nombre del arquetipo seleccionado en la cuadrícula. */
   archetype?: string;
 
+  /**
+   * Ventana de vigencia del catálogo. Por defecto solo
+   * mazos creados en los últimos 30 días.
+   */
+  timeframe?: DeckTimeframe;
+
   page?: number;
 
   pageSize?: number;
@@ -456,6 +468,7 @@ export async function getPublicDeckExplorer({
   skill,
   format = "speed",
   archetype,
+  timeframe = DEFAULT_DECK_TIMEFRAME,
   page = 1,
   pageSize = 24,
 }: PublicDeckExplorerOptions = {}): Promise<PublicDeckExplorerResult> {
@@ -472,10 +485,15 @@ export async function getPublicDeckExplorer({
     60
   );
 
+  const timeframeWhere =
+    buildDeckTimeframeWhere(timeframe);
+
   const where: Prisma.DeckWhereInput = {
     isPublic: true,
 
     format: normalizedFormat,
+
+    ...timeframeWhere,
   };
 
   const term = search?.trim();
@@ -558,6 +576,8 @@ export async function getPublicDeckExplorer({
           isPublic: true,
 
           format: normalizedFormat,
+
+          ...timeframeWhere,
 
           skill: {
             not: null,
@@ -972,10 +992,14 @@ const TIER_BAND_LABELS: Record<string, string> = {
  * "Unknown".
  */
 export async function getPublicDeckArchetypeGroups(
-  format: DuelFormat = "speed"
+  format: DuelFormat = "speed",
+  timeframe: DeckTimeframe = DEFAULT_DECK_TIMEFRAME
 ): Promise<PublicDeckArchetypeGroup[]> {
   const normalizedFormat =
     normalizeDuelFormat(format);
+
+  const timeframeWhere =
+    buildDeckTimeframeWhere(timeframe);
 
   const [deckRows, tierList] =
     await Promise.all([
@@ -984,6 +1008,8 @@ export async function getPublicDeckArchetypeGroups(
           isPublic: true,
 
           format: normalizedFormat,
+
+          ...timeframeWhere,
         },
 
         orderBy: {

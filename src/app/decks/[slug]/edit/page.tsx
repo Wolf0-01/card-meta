@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import {
   notFound,
   redirect,
 } from "next/navigation";
+
+import { Lock, Plus } from "lucide-react";
 
 import DeckBuilderWorkspace, {
   type EditableDeckData,
@@ -11,6 +14,11 @@ import DeckBuilderWorkspace, {
 import { getCurrentUser } from "@/lib/auth/currentUser";
 
 import { canManageGuides } from "@/lib/auth/roles";
+
+import {
+  DECK_LOCKED_MESSAGE,
+  isDeckLockedForUser,
+} from "@/lib/decks/locking";
 
 import { getDeckForViewer } from "@/lib/decks/service";
 
@@ -52,6 +60,86 @@ export default async function EditDeckPage({
     deck.authorId !== user.id
   ) {
     notFound();
+  }
+
+  const locked = await isDeckLockedForUser(
+    deck.id,
+    user.role
+  );
+
+  if (locked) {
+    return (
+      <main className="min-h-screen px-3 py-10">
+        <section
+          className="
+            mx-auto
+            flex
+            max-w-xl
+            flex-col
+            items-center
+            gap-3
+            rounded-2xl
+            border
+            border-slate-700/70
+            bg-[#0B132B]
+            p-6
+            text-center
+          "
+        >
+          <span
+            className="
+              inline-flex
+              items-center
+              gap-1.5
+              rounded-full
+              border
+              border-amber-500/40
+              bg-amber-500/10
+              px-2.5
+              py-1
+              text-[10px]
+              font-black
+              uppercase
+              tracking-[0.14em]
+              text-amber-200
+            "
+          >
+            <Lock className="h-3 w-3" />
+            Locked · Linked to Tournament
+          </span>
+
+          <h1 className="text-lg font-black text-white">
+            This deck is locked
+          </h1>
+
+          <p className="max-w-sm text-xs leading-5 text-slate-400">
+            {DECK_LOCKED_MESSAGE}
+          </p>
+
+          <Link
+            href="/decks/new"
+            className="
+              mt-1
+              inline-flex
+              items-center
+              gap-1.5
+              rounded-lg
+              bg-blue-500
+              px-3
+              py-2
+              text-xs
+              font-black
+              text-white
+              transition-colors
+              hover:bg-blue-400
+            "
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Create New Deck
+          </Link>
+        </section>
+      </main>
+    );
   }
 
   const cards: DraftCard[] =

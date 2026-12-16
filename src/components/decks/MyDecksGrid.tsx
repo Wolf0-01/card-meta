@@ -235,6 +235,14 @@ export default function MyDecksGrid({
   function openResultEditor(
     deck: UserDeckSummary
   ) {
+    if (deck.locked) {
+      setError(
+        "This deck is linked to a tournament report and cannot be edited or deleted. Create a new deck instead."
+      );
+
+      return;
+    }
+
     setResultEditorId(deck.id);
 
     setResultDraft(
@@ -466,6 +474,10 @@ export default function MyDecksGrid({
   async function handleVisibilityToggle(
     deck: UserDeckSummary
   ) {
+    if (deck.locked) {
+      return;
+    }
+
     if (visibilityBusyId === deck.id) {
       return;
     }
@@ -938,6 +950,8 @@ export default function MyDecksGrid({
               deck.counts.main <
                 DECK_RULES.mainMin;
 
+            const isLocked = deck.locked === true;
+
             return (
               <article
                 key={deck.id}
@@ -1003,25 +1017,31 @@ export default function MyDecksGrid({
                       aria-checked={deck.isPublic}
                       aria-busy={isUpdating}
                       aria-label={
-                        deck.isPublic
-                          ? `${deck.name}: public. Switch to private.`
-                          : `${deck.name}: private. Switch to public.`
+                        isLocked
+                          ? `${deck.name}: locked. Linked to tournament.`
+                          : deck.isPublic
+                            ? `${deck.name}: public. Switch to private.`
+                            : `${deck.name}: private. Switch to public.`
                       }
                       title={
-                        isUpdating
-                          ? "Updating visibility..."
-                          : deck.isPublic
-                            ? "Make private"
-                            : cannotPublish
-                              ? `Needs ${DECK_RULES.mainMin} cards in the Main Deck to be published`
-                              : "Make public"
+                        isLocked
+                          ? "Locked · Linked to Tournament"
+                          : isUpdating
+                            ? "Updating visibility..."
+                            : deck.isPublic
+                              ? "Make private"
+                              : cannotPublish
+                                ? `Needs ${DECK_RULES.mainMin} cards in the Main Deck to be published`
+                                : "Make public"
                       }
                       onClick={() =>
                         handleVisibilityToggle(
                           deck
                         )
                       }
-                      disabled={isUpdating}
+                      disabled={
+                        isUpdating || isLocked
+                      }
                       className={`
                         inline-flex
                         shrink-0
@@ -1034,8 +1054,8 @@ export default function MyDecksGrid({
                         text-[10px]
                         font-bold
                         transition-colors
-                        disabled:cursor-wait
-                        disabled:opacity-70
+                        disabled:cursor-not-allowed
+                        disabled:opacity-50
                         ${
                           deck.isPublic
                             ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15"
@@ -1191,65 +1211,99 @@ export default function MyDecksGrid({
                   )}
 
                   <div className="flex flex-wrap gap-1.5 border-t border-border/60 pt-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        resultEditorId ===
-                        deck.id
-                          ? setResultEditorId(null)
-                          : openResultEditor(deck)
-                      }
-                      className={`
-                        ${ACTION_BASE}
-                        border-amber-500/30
-                        bg-amber-500/5
-                        text-amber-200
-                        hover:bg-amber-500/15
-                        focus:ring-amber-500/30
-                      `}
-                    >
-                      <Trophy className="h-3.5 w-3.5" />
-
-                      {resultEditorId === deck.id
-                        ? "Hide result"
-                        : "Competitive result"}
-                    </button>
-
-                    {isStaff &&
-                      deck.achievement !==
-                        "NONE" &&
-                      !deck.verified && (
+                    {isLocked ? (
+                      <span
+                        className="
+                          inline-flex
+                          items-center
+                          gap-1
+                          rounded-md
+                          border
+                          border-amber-500/30
+                          bg-amber-500/10
+                          px-2
+                          py-1
+                          text-[10px]
+                          font-bold
+                          uppercase
+                          tracking-wide
+                          text-amber-200
+                        "
+                      >
+                        <Lock className="h-3 w-3" />
+                        Locked · Linked to Tournament
+                      </span>
+                    ) : (
+                      <>
                         <button
                           type="button"
                           onClick={() =>
-                            approveResult(deck)
-                          }
-                          disabled={
-                            approveBusyId ===
+                            resultEditorId ===
                             deck.id
+                              ? setResultEditorId(
+                                  null
+                                )
+                              : openResultEditor(
+                                  deck
+                                )
                           }
                           className={`
                             ${ACTION_BASE}
-                            border-emerald-500/40
-                            bg-emerald-500/10
-                            text-emerald-300
-                            hover:bg-emerald-500/20
-                            focus:ring-emerald-500/30
-                            disabled:cursor-wait
-                            disabled:opacity-60
+                            border-amber-500/30
+                            bg-amber-500/5
+                            text-amber-200
+                            hover:bg-amber-500/15
+                            focus:ring-amber-500/30
                           `}
                         >
-                          <ShieldCheck className="h-3.5 w-3.5" />
+                          <Trophy className="h-3.5 w-3.5" />
 
-                          {approveBusyId ===
+                          {resultEditorId ===
                           deck.id
-                            ? "Approving..."
-                            : "Approve Result"}
+                            ? "Hide result"
+                            : "Competitive result"}
                         </button>
-                      )}
+
+                        {isStaff &&
+                          deck.achievement !==
+                            "NONE" &&
+                          !deck.verified && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                approveResult(
+                                  deck
+                                )
+                              }
+                              disabled={
+                                approveBusyId ===
+                                deck.id
+                              }
+                              className={`
+                                ${ACTION_BASE}
+                                border-emerald-500/40
+                                bg-emerald-500/10
+                                text-emerald-300
+                                hover:bg-emerald-500/20
+                                focus:ring-emerald-500/30
+                                disabled:cursor-wait
+                                disabled:opacity-60
+                              `}
+                            >
+                              <ShieldCheck className="h-3.5 w-3.5" />
+
+                              {approveBusyId ===
+                              deck.id
+                                ? "Approving..."
+                                : "Approve Result"}
+                            </button>
+                          )}
+                      </>
+                    )}
                   </div>
 
-                  {resultEditorId === deck.id && (
+                  {resultEditorId === deck.id &&
+                    !isLocked && (
                     <div className="space-y-2">
                       <CompetitiveResultForm
                         value={resultDraft}
@@ -1387,9 +1441,13 @@ export default function MyDecksGrid({
                       grid
                       gap-1.5
                       ${
-                        deck.isPublic
-                          ? "grid-cols-3"
-                          : "grid-cols-2"
+                        isLocked
+                          ? deck.isPublic
+                            ? "grid-cols-2"
+                            : "grid-cols-1"
+                          : deck.isPublic
+                            ? "grid-cols-3"
+                            : "grid-cols-2"
                       }
                     `}
                   >
@@ -1410,40 +1468,59 @@ export default function MyDecksGrid({
                       </Link>
                     )}
 
-                    <Link
-                      href={`/decks/${deck.id}/edit`}
-                      className={`
-                        ${ACTION_BASE}
-                        border-border
-                        bg-surface
-                        text-foreground
-                        hover:border-primary/50
-                        hover:text-primary
-                        focus:ring-primary/30
-                      `}
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                      Edit
-                    </Link>
+                    {isLocked ? (
+                      <Link
+                        href="/decks/new"
+                        className={`
+                          ${ACTION_BASE}
+                          border-amber-500/40
+                          bg-amber-500/10
+                          text-amber-200
+                          hover:bg-amber-500/20
+                          focus:ring-amber-500/30
+                        `}
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        Create New Deck
+                      </Link>
+                    ) : (
+                      <>
+                        <Link
+                          href={`/decks/${deck.id}/edit`}
+                          className={`
+                            ${ACTION_BASE}
+                            border-border
+                            bg-surface
+                            text-foreground
+                            hover:border-primary/50
+                            hover:text-primary
+                            focus:ring-primary/30
+                          `}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                          Edit
+                        </Link>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openDeleteDialog(deck)
-                      }
-                      className={`
-                        ${ACTION_BASE}
-                        border-transparent
-                        text-red-300/80
-                        hover:border-red-500/30
-                        hover:bg-red-500/10
-                        hover:text-red-200
-                        focus:ring-red-500/30
-                      `}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete
-                    </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openDeleteDialog(deck)
+                          }
+                          className={`
+                            ${ACTION_BASE}
+                            border-transparent
+                            text-red-300/80
+                            hover:border-red-500/30
+                            hover:bg-red-500/10
+                            hover:text-red-200
+                            focus:ring-red-500/30
+                          `}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
               </article>

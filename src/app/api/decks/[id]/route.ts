@@ -77,6 +77,8 @@ export async function PATCH(
       body,
       {
         isStaff: canManageGuides(user),
+
+        role: user.role,
       }
     );
 
@@ -86,6 +88,13 @@ export async function PATCH(
   } catch (error) {
     return deckErrorResponse(error);
   }
+}
+
+export async function PUT(
+  request: Request,
+  context: DeckRouteContext
+) {
+  return PATCH(request, context);
 }
 
 export async function DELETE(
@@ -101,7 +110,11 @@ export async function DELETE(
   const { id } = await params;
 
   try {
-    await deleteUserDeck(user.id, id);
+    await deleteUserDeck(
+      user.id,
+      id,
+      user.role
+    );
 
     return NextResponse.json({
       success: true,

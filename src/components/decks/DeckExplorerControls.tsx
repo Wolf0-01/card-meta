@@ -14,6 +14,7 @@ import {
 } from "next/navigation";
 
 import {
+  CalendarDays,
   ChevronDown,
   Loader2,
   RotateCcw,
@@ -25,7 +26,21 @@ import {
 
 import type { DuelFormat } from "@/lib/duelFormat";
 
+import {
+  normalizeDeckTimeframe,
+  type DeckTimeframe,
+} from "@/lib/decks/timeframe";
+
 const DEBOUNCE_MS = 300;
+
+const TIMEFRAME_OPTIONS: Array<{
+  value: DeckTimeframe;
+  label: string;
+}> = [
+  { value: "30d", label: "Last 30 Days" },
+  { value: "90d", label: "Last 90 Days" },
+  { value: "all", label: "All Time" },
+];
 
 interface DeckExplorerControlsProps {
   initialSearch: string;
@@ -33,6 +48,8 @@ interface DeckExplorerControlsProps {
   initialSkill: string;
 
   initialFormat: DuelFormat;
+
+  initialTimeframe: DeckTimeframe;
 
   skills: string[];
 
@@ -63,6 +80,7 @@ export default function DeckExplorerControls({
   initialSearch,
   initialSkill,
   initialFormat,
+  initialTimeframe,
   skills,
   total,
 }: DeckExplorerControlsProps) {
@@ -111,6 +129,12 @@ export default function DeckExplorerControls({
         ? "speed"
         : initialFormat;
 
+  const timeframe =
+    normalizeDeckTimeframe(
+      searchParams.get("timeframe") ??
+        initialTimeframe
+    );
+
   useEffect(() => {
     if (
       paramSearch !==
@@ -151,6 +175,8 @@ export default function DeckExplorerControls({
     archetype?: string;
 
     format?: string;
+
+    timeframe?: string;
   }) {
     const params = new URLSearchParams(
       searchParams.toString()
@@ -257,6 +283,21 @@ export default function DeckExplorerControls({
       format: "",
 
       archetype: "",
+    });
+  }
+
+  function handleTimeframeChange(
+    nextTimeframe: DeckTimeframe
+  ) {
+    if (nextTimeframe === timeframe) {
+      return;
+    }
+
+    pushParams({
+      timeframe:
+        nextTimeframe === "30d"
+          ? ""
+          : nextTimeframe,
     });
   }
 
@@ -546,6 +587,7 @@ export default function DeckExplorerControls({
         className="
           mt-1.5
           flex
+          flex-wrap
           items-center
           justify-between
           gap-2
@@ -559,19 +601,82 @@ export default function DeckExplorerControls({
           text-slate-500
         "
       >
-        <span>
-          <span className="tabular-nums text-slate-200">
-            {total}
-          </span>{" "}
-          {total === 1 ? "public deck" : "public decks"}
-        </span>
+        <div
+          role="group"
+          aria-label="Deck timeframe"
+          className="flex items-center gap-1.5"
+        >
+          <CalendarDays className="h-3 w-3 text-slate-500" />
 
-        {isPending && (
-          <span className="inline-flex items-center gap-1 text-blue-300">
-            <Loader2 className="h-3 w-3 animate-spin" />
-            Updating
+          <div
+            className="
+              flex
+              overflow-hidden
+              rounded-md
+              border
+              border-slate-700/80
+              bg-[#070D1F]
+            "
+          >
+            {TIMEFRAME_OPTIONS.map(
+              ({ value, label }, index) => {
+                const active = timeframe === value;
+
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() =>
+                      handleTimeframeChange(value)
+                    }
+                    className={`
+                      inline-flex
+                      h-7
+                      items-center
+                      px-2.5
+                      text-[9px]
+                      font-black
+                      uppercase
+                      tracking-[0.12em]
+                      transition-colors
+                      ${
+                        index > 0
+                          ? "border-l border-slate-700/80"
+                          : ""
+                      }
+                      ${
+                        active
+                          ? "bg-blue-500/15 text-blue-200"
+                          : "text-slate-500 hover:text-slate-300"
+                      }
+                    `}
+                  >
+                    {label}
+                  </button>
+                );
+              }
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span>
+            <span className="tabular-nums text-slate-200">
+              {total}
+            </span>{" "}
+            {total === 1
+              ? "public deck"
+              : "public decks"}
           </span>
-        )}
+
+          {isPending && (
+            <span className="inline-flex items-center gap-1 text-blue-300">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              Updating
+            </span>
+          )}
+        </div>
       </div>
     </section>
   );

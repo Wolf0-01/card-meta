@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { Lock } from "lucide-react";
+
 import { DuelLinksSkillIcon } from "@/components/ui/DuelLinksIcons";
 
 import DeckActions from "./DeckActions";
@@ -45,6 +47,8 @@ interface Props {
 
   isOwner?: boolean;
 
+  isLocked?: boolean;
+
   skillMeta?: SkillMetaSummary | null;
 
   tournamentInfo?: {
@@ -82,6 +86,7 @@ export default function DeckViewer({
   breakdownHref,
   canViewPlayerProfile = false,
   isOwner = false,
+  isLocked = false,
   skillMeta = null,
   tournamentInfo = null,
   prevDeckHref = null,
@@ -367,6 +372,26 @@ export default function DeckViewer({
             deck={deck}
             href={resolvedBreakdownHref}
           />
+
+          {isOwner && isLocked && (
+            <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-3.5 text-xs">
+              <p className="flex items-center gap-1.5 font-black uppercase tracking-wide text-amber-200">
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+                Locked · Linked to Tournament
+              </p>
+
+              <p className="mt-1.5 text-[11px] leading-4 text-amber-100/75">
+                This deck is linked to a tournament report and cannot be edited or deleted.
+              </p>
+
+              <Link
+                href="/decks/new"
+                className="mt-2.5 inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-amber-100 transition-colors hover:bg-amber-500/25"
+              >
+                Create New Deck
+              </Link>
+            </div>
+          )}
 
           {isOwner && (
             <DeckCreatorCard deck={deck} />
