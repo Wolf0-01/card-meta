@@ -371,9 +371,9 @@ export default function DeckBuilderWorkspace({
               competitiveResult.proofUrl.trim() ||
               null,
 
-            cards: sortDeckCards(
-              draft.cards
-            ).map((card) => ({
+            cards: sortDeckCards(draft.cards, {
+              format: draft.format,
+            }).map((card) => ({
               id: card.id,
 
               quantity: card.quantity,
@@ -1061,6 +1061,7 @@ export default function DeckBuilderWorkspace({
               limit={DECK_RULES.mainMax}
               min={DECK_RULES.mainMin}
               noLimits={draft.noLimits}
+              format={draft.format}
               onAddCard={handleAddCard}
               onMoveCard={draft.moveCard}
               onRemoveOne={draft.removeCard}
@@ -1071,6 +1072,7 @@ export default function DeckBuilderWorkspace({
                 cards={cardsByZone.extra}
                 total={draft.stats.extra}
                 limit={DECK_RULES.extraMax}
+                format={draft.format}
                 onAddCard={handleAddCard}
                 onMoveCard={draft.moveCard}
                 onRemoveOne={draft.removeCard}

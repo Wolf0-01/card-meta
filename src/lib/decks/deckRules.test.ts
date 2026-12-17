@@ -17,7 +17,10 @@ import {
   validateDraft,
 } from "./draft";
 import { DeckError } from "./errors";
-import { sortDeckCards } from "./rarityOrder";
+import {
+  sortDeckCards,
+  type SortDeckCardsOptions,
+} from "./rarityOrder";
 import { suggestArchetypeName } from "./archetypeSuggestion";
 import { DECK_RULES } from "./rules";
 import {
@@ -757,6 +760,14 @@ interface TestSortableCard {
     level: number | null;
 
     linkRating: number | null;
+
+    attack?: number | null;
+
+    description?: string | null;
+
+    legend?: boolean | null;
+
+    format?: string | null;
   };
 }
 
@@ -775,6 +786,14 @@ function sortableCard(
     level?: number | null;
 
     linkRating?: number | null;
+
+    attack?: number | null;
+
+    description?: string | null;
+
+    legend?: boolean | null;
+
+    format?: string | null;
   } = {}
 ): TestSortableCard {
   return {
@@ -788,14 +807,19 @@ function sortableCard(
       frameType: options.frameType ?? null,
       level: options.level ?? null,
       linkRating: options.linkRating ?? null,
+      attack: options.attack ?? null,
+      description: options.description ?? null,
+      legend: options.legend ?? null,
+      format: options.format ?? null,
     },
   };
 }
 
 function sortedNames(
-  cards: TestSortableCard[]
+  cards: TestSortableCard[],
+  options?: SortDeckCardsOptions
 ): string[] {
-  return sortDeckCards(cards).map(
+  return sortDeckCards(cards, options).map(
     (entry) => entry.card.name
   );
 }
@@ -1053,6 +1077,237 @@ describe("sortDeckCards (Duel Links Meta)", () => {
       "Xyz 4",
       "Link 3",
     ]);
+  });
+});
+
+describe("sortDeckCards (Rush Duel)", () => {
+  it("ordena Maximum → Effect → Normal → Spells → Traps como Duel Links Meta", () => {
+    const cards = [
+      sortableCard(
+        "Alpha Trap",
+        "Trap Card",
+        "UR"
+      ),
+      sortableCard(
+        "Beta Trap",
+        "Trap Card",
+        "N",
+        1,
+        { legend: true }
+      ),
+      sortableCard(
+        "Alpha Spell",
+        "Spell Card",
+        "N"
+      ),
+      sortableCard(
+        "Zeta Legend Spell",
+        "Spell Card",
+        "R",
+        1,
+        { legend: true }
+      ),
+      sortableCard(
+        "Normal Lv4",
+        "Normal Monster",
+        "UR",
+        1,
+        { level: 4, attack: 2000 }
+      ),
+      sortableCard(
+        "Normal Lv8",
+        "Normal Monster",
+        "N",
+        1,
+        { level: 8, attack: 2500 }
+      ),
+      sortableCard(
+        "Effect Lv4 Low",
+        "Effect Monster",
+        "UR",
+        1,
+        { level: 4, attack: 1500 }
+      ),
+      sortableCard(
+        "Effect Lv4 High",
+        "Effect Monster",
+        "N",
+        1,
+        { level: 4, attack: 1800 }
+      ),
+      sortableCard(
+        "Effect Lv7",
+        "Effect Monster",
+        "R",
+        1,
+        { level: 7, attack: 2500 }
+      ),
+      sortableCard(
+        "Magnum Overlord [R]",
+        "Maximum Monster",
+        "UR",
+        1,
+        {
+          level: 3,
+          attack: 1500,
+          frameType: "Maximum",
+        }
+      ),
+      sortableCard(
+        "Magnum Overlord [L]",
+        "Maximum Monster",
+        "UR",
+        1,
+        {
+          level: 3,
+          attack: 1500,
+          frameType: "Maximum",
+        }
+      ),
+      sortableCard(
+        "Magnum Overlord",
+        "Maximum Monster",
+        "UR",
+        1,
+        {
+          level: 3,
+          attack: 1500,
+          frameType: "Maximum",
+        }
+      ),
+    ];
+
+    assert.deepEqual(
+      sortedNames(cards, { format: "rush" }),
+      [
+        "Magnum Overlord [L]",
+        "Magnum Overlord",
+        "Magnum Overlord [R]",
+        "Effect Lv7",
+        "Effect Lv4 High",
+        "Effect Lv4 Low",
+        "Normal Lv8",
+        "Normal Lv4",
+        "Zeta Legend Spell",
+        "Alpha Spell",
+        "Beta Trap",
+        "Alpha Trap",
+      ]
+    );
+  });
+
+  it("detecta Maximum por type, race o descripción y respeta Nivel y piezas", () => {
+    const cards = [
+      sortableCard(
+        "Effect Monster",
+        "Effect Monster",
+        "UR",
+        1,
+        { level: 8, attack: 3000 }
+      ),
+      sortableCard(
+        "Normal Monster",
+        "Normal Monster",
+        "UR",
+        1,
+        { level: 8, attack: 3000 }
+      ),
+      sortableCard(
+        "Rare Maximum",
+        "Effect Monster",
+        "SR",
+        1,
+        {
+          level: 3,
+          attack: 1000,
+          description:
+            "A Maximum Monster piece.",
+        }
+      ),
+      sortableCard(
+        "Maximum Race",
+        "Effect Monster",
+        "R",
+        1,
+        {
+          level: 4,
+          attack: 1200,
+          race: "Maximum",
+        }
+      ),
+      sortableCard(
+        "Low Max (R)",
+        "Maximum Monster",
+        "N",
+        1,
+        { level: 2, attack: 800 }
+      ),
+      sortableCard(
+        "Low Max (L)",
+        "Maximum Monster",
+        "N",
+        1,
+        { level: 2, attack: 800 }
+      ),
+    ];
+
+    assert.deepEqual(
+      sortedNames(cards, { format: "rush" }),
+      [
+        "Maximum Race",
+        "Rare Maximum",
+        "Low Max (L)",
+        "Low Max (R)",
+        "Effect Monster",
+        "Normal Monster",
+      ]
+    );
+  });
+
+  it("mantiene intacto el orden de Speed Duel con format speed", () => {
+    const cards = [
+      sortableCard(
+        "Rush Legend Spell",
+        "Spell Card",
+        "N",
+        1,
+        { legend: true }
+      ),
+      sortableCard(
+        "UR Spell",
+        "Spell Card",
+        "UR"
+      ),
+      sortableCard(
+        "Alpha Effect",
+        "Effect Monster",
+        "N",
+        1,
+        { level: 4, attack: 1000 }
+      ),
+      sortableCard(
+        "Zeta Normal",
+        "Normal Monster",
+        "UR",
+        1,
+        { level: 4, attack: 3000 }
+      ),
+    ];
+
+    assert.deepEqual(
+      sortedNames(cards, { format: "speed" }),
+      [
+        "Alpha Effect",
+        "Zeta Normal",
+        "UR Spell",
+        "Rush Legend Spell",
+      ]
+    );
+
+    assert.deepEqual(
+      sortedNames(cards, { format: "speed" }),
+      sortedNames(cards)
+    );
   });
 });
 

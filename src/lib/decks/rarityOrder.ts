@@ -1,4 +1,8 @@
 import {
+  normalizeDuelFormat,
+} from "@/lib/duelFormat";
+
+import {
   normalizeRarity,
   type CardRarity,
 } from "@/components/cards/cardRarity";
@@ -68,7 +72,20 @@ interface DeckSortableCard {
     level?: number | null;
 
     linkRating?: number | null;
+
+    attack?: number | null;
+
+    description?: string | null;
+
+    legend?: boolean | null;
+
+    format?: string | null;
   };
+}
+
+export interface SortDeckCardsOptions {
+  /** Formato del mazo: "rush" aplica el orden de Rush Duel. */
+  format?: string | null;
 }
 
 /** Devuelve la posición de una rareza dentro del orden UR → N. */
@@ -236,37 +253,204 @@ export function sortCardsByRarity<
  */
 export function sortDeckCards<
   T extends DeckSortableCard,
->(cards: readonly T[]): T[] {
-  return [...cards].sort((a, b) => {
-    const zoneDiff = getZoneRank(a) - getZoneRank(b);
+>(
+  cards: readonly T[],
+  options: SortDeckCardsOptions = {}
+): T[] {
+  const format = normalizeDuelFormat(
+    options.format ?? cards[0]?.card.format
+  );
 
-    if (zoneDiff !== 0) {
-      return zoneDiff;
+  if (format === "rush") {
+    return [...cards].sort(compareRushDeckCards);
+  }
+
+  return [...cards].sort(compareSpeedDeckCards);
+}
+
+/** Orden clásico de Duel Links Meta para Speed Duel. */
+function compareSpeedDeckCards(
+  a: DeckSortableCard,
+  b: DeckSortableCard
+): number {
+  const zoneDiff = getZoneRank(a) - getZoneRank(b);
+
+  if (zoneDiff !== 0) {
+    return zoneDiff;
+  }
+
+  const blockDiff =
+    getDeckBlockRank(a) - getDeckBlockRank(b);
+
+  if (blockDiff !== 0) {
+    return blockDiff;
+  }
+
+  const subtypeDiff =
+    getDeckSubtypeRank(a) -
+    getDeckSubtypeRank(b);
+
+  if (subtypeDiff !== 0) {
+    return subtypeDiff;
+  }
+
+  const rarityDiff =
+    getRarityRank(a.card.rarity) -
+    getRarityRank(b.card.rarity);
+
+  if (rarityDiff !== 0) {
+    return rarityDiff;
+  }
+
+  const levelDiff =
+    getCardLevel(b) - getCardLevel(a);
+
+  if (levelDiff !== 0) {
+    return levelDiff;
+  }
+
+  return a.card.name.localeCompare(b.card.name);
+}
+
+/**
+ * Posiciones del Main Deck de Rush Duel (Duel Links Meta):
+ * Maximum → Effect → Normal → Spell → Trap → Other.
+ */
+const RUSH_GROUP_MAXIMUM = 0;
+
+const RUSH_GROUP_EFFECT = 1;
+
+const RUSH_GROUP_NORMAL = 2;
+
+const RUSH_GROUP_SPELL = 10;
+
+const RUSH_GROUP_TRAP = 20;
+
+const RUSH_GROUP_OTHER = 30;
+
+function isMaximumMonster(
+  card: DeckSortableCard
+): boolean {
+  const fields = [
+    card.card.type,
+    card.card.race,
+    card.card.frameType,
+    card.card.description,
+  ];
+
+  return fields.some((value) =>
+    (value ?? "").toLowerCase().includes("maximum")
+  );
+}
+
+/**
+ * Orden de las piezas Maximum: [L] → central → [R].
+ */
+function getMaximumPieceRank(
+  card: DeckSortableCard
+): number {
+  const name = card.card.name
+    .trim()
+    .toLowerCase();
+
+  if (/(\(l\)|\[l\])\s*$/.test(name)) {
+    return 0;
+  }
+
+  if (/(\(r\)|\[r\])\s*$/.test(name)) {
+    return 2;
+  }
+
+  return 1;
+}
+
+function getRushMainGroupRank(
+  card: DeckSortableCard
+): number {
+  switch (getDeckCardTypeGroup(card.card.type)) {
+    case "monsters": {
+      if (isMaximumMonster(card)) {
+        return RUSH_GROUP_MAXIMUM;
+      }
+
+      const type = (
+        card.card.type ?? ""
+      ).toLowerCase();
+
+      if (type.includes("normal")) {
+        return RUSH_GROUP_NORMAL;
+      }
+
+      return RUSH_GROUP_EFFECT;
     }
 
-    const blockDiff =
-      getDeckBlockRank(a) - getDeckBlockRank(b);
+    case "spells":
+      return RUSH_GROUP_SPELL;
 
-    if (blockDiff !== 0) {
-      return blockDiff;
-    }
+    case "traps":
+      return RUSH_GROUP_TRAP;
 
-    const subtypeDiff =
-      getDeckSubtypeRank(a) -
-      getDeckSubtypeRank(b);
+    default:
+      return RUSH_GROUP_OTHER;
+  }
+}
 
-    if (subtypeDiff !== 0) {
-      return subtypeDiff;
-    }
+function isLegendCard(
+  card: DeckSortableCard
+): boolean {
+  if (card.card.legend === true) {
+    return true;
+  }
 
-    const rarityDiff =
-      getRarityRank(a.card.rarity) -
-      getRarityRank(b.card.rarity);
+  return (
+    card.card.rarity ?? ""
+  )
+    .toLowerCase()
+    .includes("legend");
+}
 
-    if (rarityDiff !== 0) {
-      return rarityDiff;
-    }
+function getCardAttack(
+  card: DeckSortableCard
+): number {
+  return card.card.attack ?? 0;
+}
 
+/**
+ * Orden de Duel Links Meta para Rush Duel en el Main Deck:
+ *
+ * 1. Monstruos Maximum (Nivel descendente y piezas [L] → central → [R]).
+ * 2. Monstruos de Efecto (Nivel descendente, ATK descendente y nombre).
+ * 3. Monstruos Normales (Nivel descendente, ATK descendente y nombre).
+ * 4. Mágicas (Legend primero, luego nombre A → Z).
+ * 5. Trampas (Legend primero, luego nombre A → Z).
+ *
+ * El Extra Deck mantiene el orden por bloques de Duel Links Meta.
+ */
+function compareRushDeckCards(
+  a: DeckSortableCard,
+  b: DeckSortableCard
+): number {
+  const zoneDiff = getZoneRank(a) - getZoneRank(b);
+
+  if (zoneDiff !== 0) {
+    return zoneDiff;
+  }
+
+  if ((a.zone ?? "main") === "extra") {
+    return compareSpeedDeckCards(a, b);
+  }
+
+  const groupDiff =
+    getRushMainGroupRank(a) -
+    getRushMainGroupRank(b);
+
+  if (groupDiff !== 0) {
+    return groupDiff;
+  }
+
+  const group = getRushMainGroupRank(a);
+
+  if (group === RUSH_GROUP_MAXIMUM) {
     const levelDiff =
       getCardLevel(b) - getCardLevel(a);
 
@@ -274,6 +458,52 @@ export function sortDeckCards<
       return levelDiff;
     }
 
+    const pieceDiff =
+      getMaximumPieceRank(a) -
+      getMaximumPieceRank(b);
+
+    if (pieceDiff !== 0) {
+      return pieceDiff;
+    }
+
     return a.card.name.localeCompare(b.card.name);
-  });
+  }
+
+  if (
+    group === RUSH_GROUP_EFFECT ||
+    group === RUSH_GROUP_NORMAL
+  ) {
+    const levelDiff =
+      getCardLevel(b) - getCardLevel(a);
+
+    if (levelDiff !== 0) {
+      return levelDiff;
+    }
+
+    const attackDiff =
+      getCardAttack(b) - getCardAttack(a);
+
+    if (attackDiff !== 0) {
+      return attackDiff;
+    }
+
+    return a.card.name.localeCompare(b.card.name);
+  }
+
+  if (
+    group === RUSH_GROUP_SPELL ||
+    group === RUSH_GROUP_TRAP
+  ) {
+    const legendDiff =
+      Number(isLegendCard(b)) -
+      Number(isLegendCard(a));
+
+    if (legendDiff !== 0) {
+      return legendDiff;
+    }
+
+    return a.card.name.localeCompare(b.card.name);
+  }
+
+  return a.card.name.localeCompare(b.card.name);
 }

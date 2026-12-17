@@ -28,6 +28,7 @@ export default function DeckExtraDeck({
     <section className="mt-4 border-t border-border/70 pt-3">
       <DeckCardGrid
         cards={extraDeck}
+        format={deck.format}
       />
     </section>
   );

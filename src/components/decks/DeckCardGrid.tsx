@@ -8,16 +8,20 @@ import type { DeckCard } from "@/types/deck";
 
 interface DeckCardGridProps {
   cards: DeckCard[];
+
+  /** Formato del mazo para aplicar el orden de Rush Duel. */
+  format?: string | null;
 }
 
 export default function DeckCardGrid({
   cards,
+  format,
 }: DeckCardGridProps) {
   if (cards.length === 0) {
     return null;
   }
 
-  const sortedCards = sortDeckCards(cards);
+  const sortedCards = sortDeckCards(cards, { format });
 
   return (
             <div

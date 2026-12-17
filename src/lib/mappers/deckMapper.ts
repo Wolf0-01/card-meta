@@ -207,7 +207,8 @@ export function mapPrismaDeck(
   deck: PrismaDeckWithRelations
 ): MetaDeck {
   const cards = sortDeckCards(
-    deck.cards.map(mapPrismaDeckCard)
+    deck.cards.map(mapPrismaDeckCard),
+    { format: deck.format }
   );
 
   const wins = deck.wins ?? 0;

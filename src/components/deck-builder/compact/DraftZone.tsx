@@ -82,6 +82,9 @@ interface DraftZoneProps {
 
   /** Marca discreta del modo No limits. */
   noLimits?: boolean;
+
+  /** Formato del mazo para aplicar el orden de Rush Duel. */
+  format?: string | null;
 }
 
 function getCountClasses(
@@ -117,6 +120,7 @@ export default function DraftZone({
   showTitle = true,
   scrollable = false,
   noLimits = false,
+  format = null,
 }: DraftZoneProps) {
   const [isDragOver, setIsDragOver] =
     useState(false);
@@ -129,8 +133,8 @@ export default function DraftZone({
   );
 
   const sortedCards = useMemo(
-    () => sortDeckCards(cards),
-    [cards]
+    () => sortDeckCards(cards, { format }),
+    [cards, format]
   );
 
   /*
