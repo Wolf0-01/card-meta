@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 
 import {
   ArrowLeft,
-  BookOpen,
   CalendarDays,
   Clock3,
   Tag,
@@ -25,10 +24,7 @@ import { canManageGuides } from "@/lib/auth/roles";
 
 import { formatDate } from "@/lib/format";
 
-import {
-  getNewsArticle,
-  getRelatedNews,
-} from "@/lib/news";
+import { getNewsArticle } from "@/lib/news";
 
 import { getNewsCategory } from "@/lib/newsCategories";
 
@@ -70,8 +66,6 @@ export default async function NewsArticlePage({
   }
 
   const category = getNewsCategory(article.category);
-
-  const related = await getRelatedNews(article);
 
   const user = await getCurrentUser();
 
@@ -431,204 +425,44 @@ export default async function NewsArticlePage({
               )
             )}
 
-            <div
-              className="
-                flex
-                flex-wrap
-                items-center
-                gap-1.5
-                border-t
-                border-slate-800
-                pt-3
-              "
-            >
-              <Tag className="h-3.5 w-3.5 text-slate-500" />
-
-              {article.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="
-                    rounded
-                    border
-                    border-slate-700/70
-                    bg-[#0B132B]
-                    px-1.5
-                    py-0.5
-                    text-[8px]
-                    font-black
-                    uppercase
-                    tracking-[0.1em]
-                    text-slate-400
-                  "
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-
-            <div
-              className="
-                flex
-                flex-wrap
-                items-center
-                justify-between
-                gap-2
-                rounded-xl
-                border
-                border-slate-700/60
-                bg-[#0B132B]
-                p-3
-              "
-            >
-              <p
+            {article.tags.length > 0 && (
+              <div
                 className="
-                  text-[10px]
-                  leading-relaxed
-                  text-slate-400
-                "
-              >
-                Explore the full catalog of cards
-                cited in this article and build your
-                next list.
-              </p>
-
-              <Link
-                href="/news"
-                className="
-                  inline-flex
-                  h-8
+                  flex
+                  flex-wrap
                   items-center
                   gap-1.5
-                  rounded-lg
-                  border
-                  border-blue-500/40
-                  bg-blue-500/10
-                  px-3
-                  text-[9px]
-                  font-black
-                  uppercase
-                  tracking-[0.14em]
-                  text-blue-200
-                  transition-colors
-                  hover:border-blue-400
-                  hover:bg-blue-500/20
-                  hover:text-white
+                  border-t
+                  border-slate-800
+                  pt-3
                 "
               >
-                <ArrowLeft className="h-3 w-3" />
-                All articles
-              </Link>
-            </div>
-          </article>
-        </div>
+                <Tag className="h-3.5 w-3.5 text-slate-500" />
 
-        {related.length > 0 && (
-          <section className="space-y-2">
-            <div
-              className="
-                flex
-                items-center
-                gap-2
-                border-b
-                border-slate-800
-                pb-2
-              "
-            >
-              <BookOpen className="h-3.5 w-3.5 text-blue-300" />
-
-              <h2
-                className="
-                  text-[10px]
-                  font-black
-                  uppercase
-                  tracking-[0.2em]
-                  text-slate-300
-                "
-              >
-                Keep reading
-              </h2>
-            </div>
-
-            <div
-              className="
-                grid
-                gap-2
-                sm:grid-cols-3
-              "
-            >
-              {related.map((item) => {
-                const itemCategory =
-                  getNewsCategory(item.category);
-
-                return (
-                  <Link
-                    key={item.slug}
-                    href={`/news/${item.slug}`}
+                {article.tags.map((tag) => (
+                  <span
+                    key={tag}
                     className="
-                      group
-                      flex
-                      flex-col
-                      gap-1.5
-                      rounded-xl
+                      rounded
                       border
-                      border-slate-700/60
+                      border-slate-700/70
                       bg-[#0B132B]
-                      p-3
-                      transition-colors
-                      hover:border-blue-400/60
-                      hover:bg-[#101A36]
+                      px-1.5
+                      py-0.5
+                      text-[8px]
+                      font-black
+                      uppercase
+                      tracking-[0.1em]
+                      text-slate-400
                     "
                   >
-                    <span
-                      className={`
-                        inline-flex
-                        w-fit
-                        items-center
-                        gap-1
-                        rounded
-                        border
-                        px-1.5
-                        py-0.5
-                        text-[8px]
-                        font-black
-                        uppercase
-                        tracking-[0.12em]
-                        ${itemCategory.badgeClass}
-                      `}
-                    >
-                      {itemCategory.label}
-                    </span>
-
-                    <h3
-                      className="
-                        line-clamp-2
-                        text-xs
-                        font-black
-                        leading-snug
-                        text-white
-                        transition-colors
-                        group-hover:text-blue-100
-                      "
-                    >
-                      {item.title}
-                    </h3>
-
-                    <p
-                      className="
-                        line-clamp-2
-                        text-[10px]
-                        leading-relaxed
-                        text-slate-500
-                      "
-                    >
-                      {item.summary}
-                    </p>
-                  </Link>
-                );
-              })}
-            </div>
-          </section>
-        )}
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            )}
+          </article>
+        </div>
       </div>
     </main>
   );

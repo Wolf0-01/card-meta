@@ -28,11 +28,14 @@ interface NewsCatalogProps {
   articles: NewsArticle[];
 
   initialCategory?: FilterKey;
+
+  showFilters?: boolean;
 }
 
 export default function NewsCatalog({
   articles,
   initialCategory = "all",
+  showFilters = true,
 }: NewsCatalogProps) {
   const [activeFilter, setActiveFilter] =
     useState<FilterKey>(initialCategory);
@@ -66,62 +69,64 @@ export default function NewsCatalog({
       aria-label="News catalog"
       className="space-y-3"
     >
-      <div
-        className="
-          flex
-          flex-wrap
-          items-center
-          justify-between
-          gap-2
-          rounded-xl
-          border
-          border-slate-700/60
-          bg-[#0B132B]
-          px-2.5
-          py-2
-          ring-1
-          ring-inset
-          ring-white/5
-        "
-      >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <FilterButton
-            active={activeFilter === "all"}
-            label="All"
-            count={articles.length}
-            onClick={() => setActiveFilter("all")}
-          />
-
-          {NEWS_CATEGORIES.map((category) => (
-            <FilterButton
-              key={category.key}
-              active={activeFilter === category.key}
-              label={category.label}
-              count={counts.get(category.key) ?? 0}
-              dotClass={category.dotClass}
-              onClick={() =>
-                setActiveFilter(category.key)
-              }
-            />
-          ))}
-        </div>
-
-        <span
+      {showFilters && (
+        <div
           className="
-            px-1
-            text-[9px]
-            font-black
-            uppercase
-            tracking-[0.16em]
-            text-slate-500
+            flex
+            flex-wrap
+            items-center
+            justify-between
+            gap-2
+            rounded-xl
+            border
+            border-slate-700/60
+            bg-[#0B132B]
+            px-2.5
+            py-2
+            ring-1
+            ring-inset
+            ring-white/5
           "
         >
-          {filtered.length}{" "}
-          {filtered.length === 1
-            ? "article"
-            : "articles"}
-        </span>
-      </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <FilterButton
+              active={activeFilter === "all"}
+              label="All"
+              count={articles.length}
+              onClick={() => setActiveFilter("all")}
+            />
+
+            {NEWS_CATEGORIES.map((category) => (
+              <FilterButton
+                key={category.key}
+                active={activeFilter === category.key}
+                label={category.label}
+                count={counts.get(category.key) ?? 0}
+                dotClass={category.dotClass}
+                onClick={() =>
+                  setActiveFilter(category.key)
+                }
+              />
+            ))}
+          </div>
+
+          <span
+            className="
+              px-1
+              text-[9px]
+              font-black
+              uppercase
+              tracking-[0.16em]
+              text-slate-500
+            "
+          >
+            {filtered.length}{" "}
+            {filtered.length === 1
+              ? "article"
+              : "articles"}
+          </span>
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <div

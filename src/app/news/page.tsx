@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   CalendarDays,
   Layers,
-  Newspaper,
   Plus,
 } from "lucide-react";
 
@@ -98,6 +97,8 @@ export default async function NewsPage({
   const articles = await getNewsArticles();
 
   const user = await getCurrentUser();
+
+  const canManage = canManageGuides(user);
 
   const latest = articles[0];
 
@@ -201,7 +202,7 @@ export default async function NewsPage({
                 sm:items-end
               "
             >
-              {canManageGuides(user) && (
+              {canManage && (
                 <Link
                   href="/news/new"
                   className="
@@ -269,101 +270,6 @@ export default async function NewsPage({
               </div>
             </div>
           </div>
-
-          <section
-            aria-label="About the editorial content"
-            className="
-              rounded-xl
-              border
-              border-slate-700/60
-              bg-[#0B132B]
-              p-3
-              ring-1
-              ring-inset
-              ring-white/5
-            "
-          >
-            <div className="flex items-start gap-2.5">
-              <span
-                aria-hidden
-                className="
-                  flex
-                  h-7
-                  w-7
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-md
-                  border
-                  border-blue-500/30
-                  bg-blue-500/10
-                  text-blue-300
-                "
-              >
-                <Newspaper className="h-4 w-4" />
-              </span>
-
-              <div className="min-w-0 flex-1">
-                <p
-                  className="
-                    text-[10px]
-                    font-black
-                    uppercase
-                    tracking-[0.16em]
-                    text-slate-300
-                  "
-                >
-                  Curated content, real cards
-                </p>
-
-                <p
-                  className="
-                    mt-1
-                    max-w-3xl
-                    text-[11px]
-                    leading-relaxed
-                    text-slate-400
-                  "
-                >
-                  Articles combine editorial coverage
-                  with data from the PostgreSQL
-                  catalog. Banners come from official
-                  sets, and featured cards open their
-                  full page with an interactive
-                  tooltip.
-                </p>
-              </div>
-
-              <div
-                className="
-                  hidden
-                  shrink-0
-                  items-center
-                  gap-1.5
-                  sm:flex
-                "
-              >
-                <Metric
-                  value={String(
-                    NEWS_CATEGORIES.length
-                  )}
-                  label="sections"
-                />
-
-                <Metric
-                  value={String(
-                    new Set(
-                      articles.map(
-                        (article) =>
-                          article.category
-                      )
-                    ).size
-                  )}
-                  label="active"
-                />
-              </div>
-            </div>
-          </section>
         </header>
 
         <div
@@ -407,6 +313,7 @@ export default async function NewsPage({
         <NewsCatalog
           articles={articles}
           initialCategory={initialCategory}
+          showFilters={canManage}
         />
       </div>
     </main>
