@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Lock, Zap } from "lucide-react";
+import { Lock } from "lucide-react";
 
 import { DuelLinksSkillIcon } from "@/components/ui/DuelLinksIcons";
 
@@ -78,6 +78,9 @@ function formatPlacementText(raw?: string | null): string {
   if (/^\d+$/.test(clean)) return `Top ${clean}`;
   return clean;
 }
+
+const ACHIEVEMENT_TEXT_CLASS =
+  "text-sm font-medium text-slate-200";
 
 export default function DeckViewer({
   deck,
@@ -178,7 +181,7 @@ export default function DeckViewer({
             </h1>
 
             {tournamentInfo ? (
-              <p className="text-base font-medium text-foreground-secondary sm:text-lg">
+              <p className={ACHIEVEMENT_TEXT_CLASS}>
                 {formatPlacementText(
                   tournamentInfo.placement ?? deck.placement
                 )}{" "}
@@ -191,45 +194,23 @@ export default function DeckViewer({
                 </Link>
               </p>
             ) : deck.achievement === "KOG" ? (
-              <p className="text-base font-medium text-foreground-secondary sm:text-lg">
+              <p className={ACHIEVEMENT_TEXT_CLASS}>
                 King of Games
               </p>
             ) : deck.achievement === "KC_MAX" ? (
-              <p className="text-base font-medium text-foreground-secondary sm:text-lg">
+              <p className={ACHIEVEMENT_TEXT_CLASS}>
                 {deck.placement
                   ? `KC Cup · ${deck.placement}`
                   : "KC Cup · DLv. MAX"}
               </p>
             ) : deck.achievement === "GR_FESTIVAL" ? (
-              <p className="text-base font-medium text-foreground-secondary sm:text-lg">
-                <span
-                  className="
-                    inline-flex
-                    items-center
-                    gap-1.5
-                    rounded-full
-                    border
-                    border-cyan-400/50
-                    bg-cyan-400/10
-                    px-3
-                    py-1
-                    text-xs
-                    font-black
-                    uppercase
-                    tracking-[0.08em]
-                    text-cyan-200
-                    shadow-[0_0_14px_rgba(34,211,238,0.2)]
-                  "
-                >
-                  <Zap className="h-3.5 w-3.5" />
-
-                  {deck.placement
-                    ? `GR Festival · ${deck.placement}`
-                    : "GR Festival · DLv. MAX"}
-                </span>
+              <p className={ACHIEVEMENT_TEXT_CLASS}>
+                {deck.placement
+                  ? `GR Festival · ${deck.placement}`
+                  : "GR Festival · DLv. MAX"}
               </p>
             ) : deck.achievement === "TOURNAMENT" ? (
-              <p className="text-base font-medium text-foreground-secondary sm:text-lg">
+              <p className={ACHIEVEMENT_TEXT_CLASS}>
                 {deck.placement
                   ? `${formatPlacementText(deck.placement)} · Tournament`
                   : "Tournament Top"}
