@@ -17,19 +17,19 @@ const LABEL_STYLES: Record<
   string
 > = {
   TOURNAMENTS:
-    "border-blue-400/40 bg-slate-950/75 text-blue-200",
+    "border-fuchsia-400/50 bg-fuchsia-600 text-white",
 
   UPDATES:
-    "border-emerald-400/40 bg-slate-950/75 text-emerald-200",
+    "border-emerald-400/50 bg-emerald-600 text-white",
 
   EVENTS:
-    "border-sky-400/40 bg-slate-950/75 text-sky-200",
+    "border-sky-400/50 bg-sky-600 text-white",
 
   BOXES:
-    "border-violet-400/40 bg-slate-950/75 text-violet-200",
+    "border-violet-400/50 bg-violet-600 text-white",
 
   BANLIST:
-    "border-amber-400/40 bg-slate-950/75 text-amber-200",
+    "border-amber-300/60 bg-amber-500 text-slate-950",
 };
 
 interface HomeFeedCardProps {

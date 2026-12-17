@@ -6,7 +6,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Layers,
-  LayoutGrid,
   Search,
 } from "lucide-react";
 
@@ -19,8 +18,6 @@ import CompetitiveReviewQueue from "@/components/decks/CompetitiveReviewQueue";
 import DeckArchetypeCard from "@/components/decks/DeckArchetypeCard";
 
 import DeckExplorerControls from "@/components/decks/DeckExplorerControls";
-
-import PublicDeckCard from "@/components/decks/PublicDeckCard";
 
 import { getCurrentUser } from "@/lib/auth/currentUser";
 
@@ -160,12 +157,6 @@ export default async function DecksPage({
         ? findPendingCompetitiveResults()
         : Promise.resolve([]),
     ]);
-
-  const hasFilters =
-    search.length > 0 ||
-    skill.length > 0 ||
-    archetype.length > 0 ||
-    timeframe !== "30d";
 
   const formatSuffix =
     format === "rush" ? "?format=rush" : "";
@@ -428,59 +419,8 @@ export default async function DecksPage({
           </section>
         )}
 
-        {hasFilters && (
+        {archetype && (
           <>
-            {!archetype && (
-              <div
-                className="
-                  flex
-                  flex-wrap
-                  items-center
-                  justify-between
-                  gap-2
-                  border-b
-                  border-slate-800
-                  pb-2
-                "
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <LayoutGrid className="h-3.5 w-3.5 shrink-0 text-blue-300" />
-      
-                  <h2
-                    className="
-                      truncate
-                      text-[10px]
-                      font-black
-                      uppercase
-                      tracking-[0.2em]
-                      text-slate-300
-                    "
-                  >
-                    {search
-                      ? `Results for "${search}"`
-                      : "Public decks"}
-                  </h2>
-                </div>
-      
-                <span
-                  className="
-                    text-[9px]
-                    font-bold
-                    uppercase
-                    tracking-[0.14em]
-                    text-slate-500
-                  "
-                >
-                  <span className="tabular-nums text-slate-300">
-                    {result.total}
-                  </span>{" "}
-                  {result.total === 1
-                    ? "deck"
-                    : "decks"}
-                </span>
-              </div>
-            )}
-    
             {result.items.length === 0 ? (
               <section
                 className="
@@ -500,29 +440,17 @@ export default async function DecksPage({
                 "
               >
                 <Search className="h-7 w-7 text-slate-600" />
-    
+
                 <p className="text-sm font-bold text-slate-300">
-                  {hasFilters
-                    ? "No deck matches these filters."
-                    : format === "rush"
-                      ? "No public Rush decks yet."
-                      : "No public decks yet."}
+                  No deck matches these filters.
                 </p>
-    
+
                 <p className="max-w-sm text-xs text-slate-500">
-                  {hasFilters
-                    ? "Try another archetype, name or Skill."
-                    : format === "rush"
-                      ? "Publish the community's first Rush deck."
-                      : "Publish your first deck so it shows up here."}
+                  Try another archetype, name or Skill.
                 </p>
-    
+
                 <Link
-                  href={
-                    hasFilters
-                      ? resetHref
-                      : `/decks/new${formatSuffix}`
-                  }
+                  href={resetHref}
                   className="
                     mt-2
                     inline-flex
@@ -537,37 +465,17 @@ export default async function DecksPage({
                     hover:text-blue-200
                   "
                 >
-                  {hasFilters
-                    ? "Reset filters"
-                    : "Create a deck"}
+                  Reset filters
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </section>
-            ) : archetype ? (
+            ) : (
               <ArchetypeDeckTable
                 rows={deckRows}
                 canViewPlayerProfile={isStaff}
               />
-            ) : (
-              <section
-                aria-label="Public decks"
-                className="
-                  grid
-                  grid-cols-1
-                  gap-2.5
-                  md:grid-cols-2
-                  xl:grid-cols-3
-                "
-              >
-                {result.items.map((deck) => (
-                  <PublicDeckCard
-                    key={deck.identifier}
-                    deck={deck}
-                  />
-                ))}
-              </section>
             )}
-    
+
             {result.totalPages > 1 && (
               <nav
                 aria-label="Deck pagination"
