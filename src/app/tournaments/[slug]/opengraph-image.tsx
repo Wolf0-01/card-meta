@@ -33,6 +33,15 @@ const SUPPORTED_BANNER_MIME_TYPES = new Set([
   "image/webp",
 ]);
 
+/**
+ * `ImageResponse` (Satori) solo incrusta de forma fiable JPEG y PNG.
+ * Cualquier otro formato (por ejemplo WebP) se normaliza a PNG.
+ */
+const DIRECT_IMAGE_RESPONSE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+]);
+
 const BANNERS_PUBLIC_DIR = path.join(
   process.cwd(),
   "public",
@@ -81,10 +90,32 @@ function fallbackImage() {
   );
 }
 
+function formatBadgeLabel(format: string) {
+  const normalized = format.trim().toUpperCase();
+
+  if (normalized.includes("RUSH")) {
+    return "RUSH DUEL";
+  }
+
+  if (normalized.includes("SPEED")) {
+    return "SPEED DUEL";
+  }
+
+  return normalized || "TOURNAMENT";
+}
+
 function tournamentImageMarkup(
   tournament: TournamentDetail,
   bannerDataUrl: string | null
 ) {
+  const hasBanner = Boolean(bannerDataUrl);
+  const metaParts = [
+    formatDate(tournament.date),
+    tournament.players > 0
+      ? `${formatNumber(tournament.players)} players`
+      : null,
+  ].filter(Boolean);
+
   return (
     <div
       style={{
@@ -95,8 +126,12 @@ function tournamentImageMarkup(
         justifyContent: "flex-end",
         position: "relative",
         backgroundColor: FALLBACK_BACKGROUND,
+        backgroundImage: hasBanner
+          ? undefined
+          : "linear-gradient(135deg, #070D1F 0%, #0B1730 45%, #10214A 100%)",
         padding: "56px",
         color: "#FFFFFF",
+        overflow: "hidden",
       }}
     >
       {bannerDataUrl && (
@@ -115,6 +150,49 @@ function tournamentImageMarkup(
             opacity: 0.78,
           }}
         />
+      )}
+
+      {!hasBanner && (
+        <>
+          <div
+            style={{
+              display: "flex",
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: "100%",
+              height: "100%",
+              background:
+                "linear-gradient(120deg, rgba(56,189,248,0.16) 0%, rgba(7,13,31,0) 45%, rgba(251,191,36,0.12) 100%)",
+            }}
+          />
+          <div
+            style={{
+              display: "flex",
+              position: "absolute",
+              top: "-140px",
+              right: "-100px",
+              width: "520px",
+              height: "520px",
+              borderRadius: "50%",
+              background:
+                "linear-gradient(135deg, rgba(56,189,248,0.28), rgba(37,99,235,0.05))",
+            }}
+          />
+          <div
+            style={{
+              display: "flex",
+              position: "absolute",
+              bottom: "-180px",
+              left: "-120px",
+              width: "460px",
+              height: "460px",
+              borderRadius: "50%",
+              background:
+                "linear-gradient(135deg, rgba(251,191,36,0.18), rgba(7,13,31,0))",
+            }}
+          />
+        </>
       )}
 
       <div
@@ -150,6 +228,26 @@ function tournamentImageMarkup(
               display: "flex",
               alignItems: "center",
               backgroundColor:
+                "rgba(56,189,248,0.18)",
+              border:
+                "1px solid rgba(56,189,248,0.45)",
+              color: "#7DD3FC",
+              padding: "6px 14px",
+              borderRadius: "8px",
+              fontSize: 20,
+              fontWeight: 900,
+              letterSpacing: "0.08em",
+              textTransform: "uppercase",
+            }}
+          >
+            {formatBadgeLabel(tournament.format)}
+          </span>
+
+          <span
+            style={{
+              display: "flex",
+              alignItems: "center",
+              backgroundColor:
                 "rgba(251,191,36,0.18)",
               border:
                 "1px solid rgba(251,191,36,0.45)",
@@ -173,9 +271,7 @@ function tournamentImageMarkup(
               fontWeight: 700,
             }}
           >
-            {formatDate(tournament.date)} ·{" "}
-            {tournament.format} ·{" "}
-            {formatNumber(tournament.players)} players
+            {metaParts.join(" · ")}
           </span>
         </div>
 
@@ -207,6 +303,91 @@ function tournamentImageMarkup(
       </div>
     </div>
   );
+}
+
+/**
+ * Convierte cualquier imagen (especialmente WebP) a PNG mediante
+ * `sharp`. Si `sharp` no está disponible o la conversión falla,
+ * devuelve null para renderizar el diseño vectorial del torneo.
+ */
+async function bufferToPngDataUrl(
+  buffer: Buffer
+): Promise<string | null> {
+  try {
+    const sharpModule = await import("sharp");
+    const sharp = sharpModule.default;
+
+    const pngBuffer = await sharp(buffer, {
+      failOn: "none",
+      limitInputPixels: 40_000_000,
+    })
+      .resize({
+        width: size.width,
+        withoutEnlargement: true,
+      })
+      .png()
+      .toBuffer();
+
+    if (
+      pngBuffer.byteLength === 0 ||
+      pngBuffer.byteLength > MAX_BANNER_BYTES
+    ) {
+      return null;
+    }
+
+    return `data:image/png;base64,${pngBuffer.toString(
+      "base64"
+    )}`;
+  } catch (error) {
+    console.error(
+      "TOURNAMENT OG BANNER CONVERT ERROR:",
+      error
+    );
+
+    return null;
+  }
+}
+
+async function bannerDataUrlFromBuffer(
+  buffer: Buffer,
+  mimeType: string
+): Promise<string | null> {
+  if (
+    buffer.byteLength === 0 ||
+    buffer.byteLength > MAX_BANNER_BYTES
+  ) {
+    return null;
+  }
+
+  if (DIRECT_IMAGE_RESPONSE_MIME_TYPES.has(mimeType)) {
+    return `data:${mimeType};base64,${buffer.toString(
+      "base64"
+    )}`;
+  }
+
+  return bufferToPngDataUrl(buffer);
+}
+
+function decodeBase64ImageDataUrl(
+  value: string
+): { mimeType: string; buffer: Buffer } | null {
+  const match =
+    /^data:(image\/[a-z0-9.+-]+);base64,([\s\S]+)$/i.exec(
+      value
+    );
+
+  if (!match) {
+    return null;
+  }
+
+  try {
+    return {
+      mimeType: match[1].toLowerCase(),
+      buffer: Buffer.from(match[2], "base64"),
+    };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -310,13 +491,10 @@ async function localBannerDataUrl(
   try {
     const file = await readFile(filePath);
 
-    if (file.byteLength > MAX_BANNER_BYTES) {
-      return null;
-    }
-
-    return `data:${mimeType};base64,${file.toString(
-      "base64"
-    )}`;
+    return await bannerDataUrlFromBuffer(
+      file,
+      mimeType
+    );
   } catch {
     return null;
   }
@@ -374,13 +552,10 @@ async function remoteBannerDataUrl(
       await response.arrayBuffer()
     );
 
-    if (buffer.byteLength > MAX_BANNER_BYTES) {
-      return null;
-    }
-
-    return `data:${mimeType};base64,${buffer.toString(
-      "base64"
-    )}`;
+    return await bannerDataUrlFromBuffer(
+      buffer,
+      mimeType
+    );
   } catch {
     return null;
   }
@@ -400,7 +575,22 @@ async function resolveBannerDataUrl(
   }
 
   if (value.startsWith("data:image/")) {
-    return value;
+    const decoded = decodeBase64ImageDataUrl(value);
+
+    if (!decoded) {
+      return null;
+    }
+
+    if (
+      !SUPPORTED_BANNER_MIME_TYPES.has(decoded.mimeType)
+    ) {
+      return bufferToPngDataUrl(decoded.buffer);
+    }
+
+    return bannerDataUrlFromBuffer(
+      decoded.buffer,
+      decoded.mimeType
+    );
   }
 
   const localPathname = pathnameFromLocalUrl(value);
@@ -423,26 +613,26 @@ async function resolveBannerDataUrl(
 export default async function TournamentOgImage({
   params,
 }: Props) {
-  const { slug } = await params;
-
-  const tournament = await getTournamentBySlug(
-    slug
-  ).catch(() => null);
-
-  if (!tournament) {
-    return fallbackImage();
-  }
-
-  const bannerDataUrl = await resolveBannerDataUrl(
-    tournament.bannerUrl
-  );
-
-  const markup = tournamentImageMarkup(
-    tournament,
-    bannerDataUrl
-  );
-
   try {
+    const { slug } = await params;
+
+    const tournament = await getTournamentBySlug(
+      slug
+    ).catch(() => null);
+
+    if (!tournament) {
+      return fallbackImage();
+    }
+
+    const bannerDataUrl = await resolveBannerDataUrl(
+      tournament.bannerUrl
+    );
+
+    const markup = tournamentImageMarkup(
+      tournament,
+      bannerDataUrl
+    );
+
     return new ImageResponse(markup, size);
   } catch (error) {
     console.error(

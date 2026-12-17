@@ -54,7 +54,11 @@ export async function generateMetadata({
   }
 
   const title = `${tournament.name} | Tournaments | Card Meta`;
-  const description = `${tournament.name} results: ${tournament.organizer}, ${tournament.format}, ${tournament.players} players.`;
+  const playersPart =
+    tournament.players > 0
+      ? `, ${tournament.players} players`
+      : "";
+  const description = `${tournament.name} results: ${tournament.organizer}, ${tournament.format}${playersPart}.`;
 
   const baseUrl =
     process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "") ||
