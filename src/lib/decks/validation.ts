@@ -22,6 +22,8 @@ import { DECK_RULES } from "./rules";
 import {
   DECK_ACHIEVEMENTS,
   DECK_PLACEMENTS,
+  normalizePlacement,
+  type DeckPlacement,
 } from "./achievements";
 
 export { DECK_RULES };
@@ -132,7 +134,23 @@ const deckFields = {
     .optional(),
 
   placement: z
-    .enum(DECK_PLACEMENTS)
+    .string()
+    .trim()
+    .refine(
+      (value) =>
+        (
+          DECK_PLACEMENTS as readonly string[]
+        ).includes(value) ||
+        normalizePlacement(value) !== null,
+      {
+        message: "The placement is not valid",
+      }
+    )
+    .transform(
+      (value) =>
+        (normalizePlacement(value) ??
+          value) as DeckPlacement
+    )
     .nullable()
     .optional(),
 

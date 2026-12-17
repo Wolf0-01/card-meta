@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-import { Lock } from "lucide-react";
+import { Lock, Zap } from "lucide-react";
 
 import { DuelLinksSkillIcon } from "@/components/ui/DuelLinksIcons";
 
@@ -199,6 +199,34 @@ export default function DeckViewer({
                 {deck.placement
                   ? `KC Cup · ${deck.placement}`
                   : "KC Cup · DLv. MAX"}
+              </p>
+            ) : deck.achievement === "GR_FESTIVAL" ? (
+              <p className="text-base font-medium text-foreground-secondary sm:text-lg">
+                <span
+                  className="
+                    inline-flex
+                    items-center
+                    gap-1.5
+                    rounded-full
+                    border
+                    border-cyan-400/50
+                    bg-cyan-400/10
+                    px-3
+                    py-1
+                    text-xs
+                    font-black
+                    uppercase
+                    tracking-[0.08em]
+                    text-cyan-200
+                    shadow-[0_0_14px_rgba(34,211,238,0.2)]
+                  "
+                >
+                  <Zap className="h-3.5 w-3.5" />
+
+                  {deck.placement
+                    ? `GR Festival · ${deck.placement}`
+                    : "GR Festival · DLv. MAX"}
+                </span>
               </p>
             ) : deck.achievement === "TOURNAMENT" ? (
               <p className="text-base font-medium text-foreground-secondary sm:text-lg">

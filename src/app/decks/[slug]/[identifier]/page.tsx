@@ -30,6 +30,11 @@ function formatAchievementLabel(
   if (achievement === "KC_MAX") {
     return placement ? `KC Cup (${placement})` : "KC Cup";
   }
+  if (achievement === "GR_FESTIVAL") {
+    return placement
+      ? `GR Festival (${placement})`
+      : "GR Festival DLv. Max";
+  }
   if (achievement === "TOURNAMENT") {
     return placement ? `Tournament (${placement})` : "Tournament Top";
   }

@@ -9,6 +9,7 @@ export const DECK_ACHIEVEMENTS = [
   "NONE",
   "KOG",
   "KC_MAX",
+  "GR_FESTIVAL",
   "TOURNAMENT",
 ] as const;
 
@@ -25,28 +26,52 @@ export const TOURNAMENT_PLACEMENTS = [
 export type TournamentPlacement =
   (typeof TOURNAMENT_PLACEMENTS)[number];
 
+/** Cantidad máxima de puestos globales individuales admitidos. */
+export const GLOBAL_RANK_MAX = 100;
+
+export type GlobalRankPlacement =
+  `Global Rank ${number}`;
+
+export const GLOBAL_RANK_PLACEMENTS: readonly GlobalRankPlacement[] =
+  Array.from(
+    { length: GLOBAL_RANK_MAX },
+    (_, index) =>
+      `Global Rank ${index + 1}` as GlobalRankPlacement
+  );
+
 /**
- * Puestos oficiales de la KC Cup. Duel Links Meta los
- * muestra junto al logro "KC Cup DLv. Max".
+ * Puestos oficiales de los eventos de ranking global
+ * (KC Cup y Goha Rush Festival / GR Festival). Duel Links
+ * Meta los muestra junto al logro "DLv. Max".
  */
-export const KC_CUP_PLACEMENTS = [
+export const KC_CUP_PLACEMENTS: readonly (
+  | "DLv. MAX"
+  | "Top 100 Global"
+  | GlobalRankPlacement
+)[] = [
   "DLv. MAX",
   "Top 100 Global",
-  "Global Rank 1",
-  "Global Rank 2",
-  "Global Rank 3",
-] as const;
+  ...GLOBAL_RANK_PLACEMENTS,
+];
+
+/** Goha Rush Festival comparte los puestos de la KC Cup. */
+export const GR_FESTIVAL_PLACEMENTS = KC_CUP_PLACEMENTS;
 
 export type KcCupPlacement =
-  (typeof KC_CUP_PLACEMENTS)[number];
+  | "DLv. MAX"
+  | "Top 100 Global"
+  | GlobalRankPlacement;
 
-export const DECK_PLACEMENTS = [
-  ...TOURNAMENT_PLACEMENTS,
-  ...KC_CUP_PLACEMENTS,
-] as const;
+export type GrFestivalPlacement = KcCupPlacement;
 
 export type DeckPlacement =
-  (typeof DECK_PLACEMENTS)[number];
+  | TournamentPlacement
+  | KcCupPlacement;
+
+export const DECK_PLACEMENTS: readonly DeckPlacement[] = [
+  ...TOURNAMENT_PLACEMENTS,
+  ...KC_CUP_PLACEMENTS,
+];
 
 /**
  * Puestos permitidos para cada logro competitivo.
@@ -60,6 +85,7 @@ export function getPlacementsForAchievement(
       return TOURNAMENT_PLACEMENTS;
 
     case "KC_MAX":
+    case "GR_FESTIVAL":
       return KC_CUP_PLACEMENTS;
 
     default:
@@ -84,6 +110,16 @@ const ACHIEVEMENT_ALIASES: Record<
   "kc-cup-dlv-max": "KC_MAX",
   "dlvmax": "KC_MAX",
 
+  grfestival: "GR_FESTIVAL",
+  "gr-festival": "GR_FESTIVAL",
+  "gr-festival-dlv-max": "GR_FESTIVAL",
+  "gr-festival-dlvmax": "GR_FESTIVAL",
+  grfestivaldlvmax: "GR_FESTIVAL",
+  "goha-rush-festival": "GR_FESTIVAL",
+  "goha-rush-festival-dlv-max": "GR_FESTIVAL",
+  "goharushfestival": "GR_FESTIVAL",
+  "goharushfestivaldlvmax": "GR_FESTIVAL",
+
   tournament: "TOURNAMENT",
   tourney: "TOURNAMENT",
 };
@@ -92,7 +128,8 @@ function canonical(value: string): string {
   return value
     .trim()
     .toLowerCase()
-    .replace(/[\s_]+/g, "-");
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 /** Normaliza cualquier entrada al logro canónico. */
@@ -165,18 +202,25 @@ export function normalizePlacement(
     case "top100":
       return "Top 100 Global";
 
-    case "globalrank1":
-      return "Global Rank 1";
-
-    case "globalrank2":
-      return "Global Rank 2";
-
-    case "globalrank3":
-      return "Global Rank 3";
-
     default:
-      return null;
+      break;
   }
+
+  const globalRank = /^globalrank(\d+)$/.exec(key);
+
+  if (globalRank) {
+    const position = Number(globalRank[1]);
+
+    if (
+      Number.isInteger(position) &&
+      position >= 1 &&
+      position <= GLOBAL_RANK_MAX
+    ) {
+      return `Global Rank ${position}` as GlobalRankPlacement;
+    }
+  }
+
+  return null;
 }
 
 export function isCompetitiveAchievement(
@@ -194,6 +238,9 @@ export function getAchievementLabel(
 
     case "KC_MAX":
       return "KC Cup DLv. Max";
+
+    case "GR_FESTIVAL":
+      return "GR Festival DLv. Max";
 
     case "TOURNAMENT":
       return "Tournament";
@@ -213,6 +260,9 @@ export function getAchievementShortLabel(
     case "KC_MAX":
       return "KC Max";
 
+    case "GR_FESTIVAL":
+      return "GR Festival";
+
     case "TOURNAMENT":
       return "Tournament";
 
@@ -227,7 +277,7 @@ export interface AchievementEmblem {
   label: string;
 
   /** Tono visual usado por la tabla pública. */
-  tone: "gold" | "blue" | "violet";
+  tone: "gold" | "blue" | "violet" | "cyan";
 }
 
 /**
@@ -250,6 +300,13 @@ export function getAchievementEmblem(
         achievement,
         label: "KC Cup DLv. Max",
         tone: "blue",
+      };
+
+    case "GR_FESTIVAL":
+      return {
+        achievement,
+        label: "GR Festival DLv. Max",
+        tone: "cyan",
       };
 
     case "TOURNAMENT":

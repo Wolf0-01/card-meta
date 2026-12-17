@@ -41,6 +41,11 @@ describe("normalizeAchievement", () => {
       normalizeAchievement("TOURNAMENT"),
       "TOURNAMENT"
     );
+
+    assert.equal(
+      normalizeAchievement("GR_FESTIVAL"),
+      "GR_FESTIVAL"
+    );
   });
 
   it("normalizes aliases and casing", () => {
@@ -59,6 +64,16 @@ describe("normalizeAchievement", () => {
     assert.equal(
       normalizeAchievement("KC_MAX"),
       "KC_MAX"
+    );
+
+    assert.equal(
+      normalizeAchievement("GR Festival DLv. Max"),
+      "GR_FESTIVAL"
+    );
+
+    assert.equal(
+      normalizeAchievement("Goha Rush Festival"),
+      "GR_FESTIVAL"
     );
   });
 
@@ -117,10 +132,19 @@ describe("normalizePlacement", () => {
       normalizePlacement("Global Rank 3"),
       "Global Rank 3"
     );
+
+    assert.equal(
+      normalizePlacement("global rank 100"),
+      "Global Rank 100"
+    );
   });
 
   it("returns null for unknown placements", () => {
     assert.equal(normalizePlacement("3rd"), null);
+
+    assert.equal(normalizePlacement("Global Rank 0"), null);
+
+    assert.equal(normalizePlacement("Global Rank 101"), null);
 
     assert.equal(normalizePlacement(""), null);
 
@@ -152,6 +176,16 @@ describe("achievement metadata", () => {
     assert.equal(
       getAchievementEmblem("TOURNAMENT")?.tone,
       "violet"
+    );
+
+    assert.equal(
+      getAchievementLabel("GR_FESTIVAL"),
+      "GR Festival DLv. Max"
+    );
+
+    assert.equal(
+      getAchievementEmblem("GR_FESTIVAL")?.tone,
+      "cyan"
     );
 
     assert.equal(getAchievementEmblem("NONE"), null);
@@ -201,6 +235,23 @@ describe("sanitizeResultFields", () => {
     assert.equal(
       sanitized.placement,
       "Top 100 Global"
+    );
+  });
+
+  it("keeps and normalizes a GR Festival placement", () => {
+    const sanitized = sanitizeResultFields({
+      achievement: "GR_FESTIVAL",
+
+      placement: "global rank 100",
+
+      notes: null,
+
+      proofUrl: null,
+    });
+
+    assert.equal(
+      sanitized.placement,
+      "Global Rank 100"
     );
   });
 

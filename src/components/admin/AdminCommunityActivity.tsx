@@ -807,19 +807,14 @@ export default function AdminCommunityActivity({
 
                         {achievement !== "NONE" && (
                           <span
-                            className="
-                              rounded-md
-                              border
-                              border-violet-400/30
-                              bg-violet-400/10
-                              px-1.5
-                              py-0.5
-                              text-[8px]
-                              font-black
-                              uppercase
-                              tracking-wide
-                              text-violet-200
-                            "
+                            className={[
+                              "rounded-md border px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide",
+                              achievement === "GR_FESTIVAL"
+                                ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.16)]"
+                                : achievement === "KC_MAX"
+                                  ? "border-sky-400/40 bg-sky-400/10 text-sky-200"
+                                  : "border-violet-400/30 bg-violet-400/10 text-violet-200",
+                            ].join(" ")}
                           >
                             {getAchievementShortLabel(
                               achievement

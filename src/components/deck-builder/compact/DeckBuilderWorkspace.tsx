@@ -351,7 +351,9 @@ export default function DeckBuilderWorkspace({
               competitiveResult.achievement ===
                 "TOURNAMENT" ||
               competitiveResult.achievement ===
-                "KC_MAX"
+                "KC_MAX" ||
+              competitiveResult.achievement ===
+                "GR_FESTIVAL"
                 ? competitiveResult.placement ||
                   null
                 : null,

@@ -13,6 +13,7 @@ import {
   Clock,
   Trophy,
   X,
+  Zap,
 } from "lucide-react";
 
 import {
@@ -74,6 +75,7 @@ interface ArchetypeDeckTableProps {
 const TONE_CLASSES = {
   gold: "border-amber-400/40 bg-amber-400/10 text-amber-300",
   blue: "border-sky-400/40 bg-sky-400/10 text-sky-300",
+  cyan: "border-cyan-400/50 bg-cyan-400/10 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.22)]",
   violet:
     "border-violet-400/40 bg-violet-400/10 text-violet-300",
 } as const;
@@ -145,6 +147,27 @@ function TopEmblem({
         height={32}
         className="h-8 w-8 object-contain"
       />
+    );
+  }
+
+  if (achievement === "GR_FESTIVAL") {
+    return (
+      <span
+        title={emblem.label}
+        aria-label={emblem.label}
+        className={`
+          inline-flex
+          h-7
+          w-7
+          items-center
+          justify-center
+          rounded-full
+          border
+          ${tone}
+        `}
+      >
+        <Zap className="h-3.5 w-3.5" />
+      </span>
     );
   }
 
@@ -460,7 +483,9 @@ export default function ArchetypeDeckTable({
                       (row.achievement ===
                         "TOURNAMENT" ||
                         row.achievement ===
-                          "KC_MAX") &&
+                          "KC_MAX" ||
+                        row.achievement ===
+                          "GR_FESTIVAL") &&
                       row.placement ? (
                         <span
                           className="

@@ -114,10 +114,10 @@ description?: string | null;
 
 skill?: string | null;
 
-/** Logro competitivo declarado: NONE | KOG | KC_MAX | TOURNAMENT. */
+/** Logro competitivo declarado: NONE | KOG | KC_MAX | GR_FESTIVAL | TOURNAMENT. */
 achievement?: string;
 
-/** Puesto del torneo: 1st | 2nd | Top 4 | Top 8. */
+/** Puesto del torneo o evento de ranking: 1st | 2nd | Top 4 | Top 8 | DLv. MAX | Top 100 Global | Global Rank 1..100. */
 placement?: string | null;
 
 /** Notas breves del jugador sobre el mazo. */

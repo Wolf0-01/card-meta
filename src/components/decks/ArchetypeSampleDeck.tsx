@@ -1,6 +1,7 @@
 import Button from "@/components/ui/Button";
 
 import {
+  getAchievementEmblem,
   getAchievementShortLabel,
   isCompetitiveAchievement,
   normalizeAchievement,
@@ -35,6 +36,17 @@ export default function ArchetypeSampleDeck({
   const showBadge =
     deck.verified === true &&
     isCompetitiveAchievement(achievement);
+
+  const emblem = getAchievementEmblem(achievement);
+
+  const badgeToneClass =
+    emblem?.tone === "cyan"
+      ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.16)]"
+      : emblem?.tone === "blue"
+        ? "border-sky-400/40 bg-sky-400/10 text-sky-200"
+        : emblem?.tone === "violet"
+          ? "border-violet-400/40 bg-violet-400/10 text-violet-200"
+          : "border-amber-400/40 bg-amber-400/10 text-amber-300";
 
   const author =
     deck.author?.displayName?.trim() ||
@@ -120,20 +132,18 @@ export default function ArchetypeSampleDeck({
 
               {showBadge && (
                 <span
-                  className="
+                  className={`
                     shrink-0
                     rounded
                     border
-                    border-amber-400/40
-                    bg-amber-400/10
                     px-1.5
                     py-0.5
                     text-[8px]
                     font-black
                     uppercase
                     tracking-[0.12em]
-                    text-amber-300
-                  "
+                    ${badgeToneClass}
+                  `}
                 >
                   {getAchievementShortLabel(
                     achievement

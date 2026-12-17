@@ -21,6 +21,7 @@ import {
   Trash2,
   Trophy,
   X,
+  Zap,
 } from "lucide-react";
 
 import Button from "@/components/ui/Button";
@@ -303,7 +304,9 @@ export default function MyDecksGrid({
               resultDraft.achievement ===
                 "TOURNAMENT" ||
               resultDraft.achievement ===
-                "KC_MAX"
+                "KC_MAX" ||
+              resultDraft.achievement ===
+                "GR_FESTIVAL"
                 ? resultDraft.placement ||
                   null
                 : null,
@@ -356,7 +359,9 @@ export default function MyDecksGrid({
                   (resultDraft.achievement ===
                     "TOURNAMENT" ||
                   resultDraft.achievement ===
-                    "KC_MAX"
+                    "KC_MAX" ||
+                  resultDraft.achievement ===
+                    "GR_FESTIVAL"
                     ? resultDraft.placement ||
                       null
                     : null),
@@ -957,6 +962,12 @@ export default function MyDecksGrid({
 
             const isLocked = deck.locked === true;
 
+            const normalizedAchievement =
+              normalizeAchievement(deck.achievement);
+
+            const isGrFestival =
+              normalizedAchievement === "GR_FESTIVAL";
+
             return (
               <article
                 key={deck.id}
@@ -1184,18 +1195,24 @@ export default function MyDecksGrid({
                           uppercase
                           tracking-wide
                           ${
-                            deck.verified
-                              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
-                              : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                            isGrFestival
+                              ? deck.verified
+                                ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.18)]"
+                                : "border-cyan-500/30 bg-cyan-500/5 text-cyan-300/80"
+                              : deck.verified
+                                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                                : "border-amber-500/40 bg-amber-500/10 text-amber-300"
                           }
                         `}
                       >
-                        <Trophy className="h-2.5 w-2.5" />
+                        {isGrFestival ? (
+                          <Zap className="h-2.5 w-2.5" />
+                        ) : (
+                          <Trophy className="h-2.5 w-2.5" />
+                        )}
 
                         {getAchievementShortLabel(
-                          normalizeAchievement(
-                            deck.achievement
-                          )
+                          normalizedAchievement
                         )}
 
                         {deck.placement

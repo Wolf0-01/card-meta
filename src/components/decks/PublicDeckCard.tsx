@@ -3,13 +3,21 @@ import Link from "next/link";
 
 import {
   CalendarDays,
+  Trophy,
   UserRound,
+  Zap,
 } from "lucide-react";
 
 import { DuelLinksGemIcon } from "@/components/ui/DuelLinksIcons";
 
 
 import { getCardImageSrc } from "@/lib/cards/image";
+
+import {
+  getAchievementShortLabel,
+  isCompetitiveAchievement,
+  normalizeAchievement,
+} from "@/lib/decks/achievements";
 
 import { pickDeckEmblem } from "@/lib/decks/emblem";
 
@@ -38,6 +46,14 @@ export default function PublicDeckCard({
   deck,
 }: PublicDeckCardProps) {
   const emblem = pickDeckEmblem(deck);
+
+  const achievement = normalizeAchievement(
+    deck.achievement
+  );
+
+  const showAchievementBadge =
+    deck.verified === true &&
+    isCompetitiveAchievement(achievement);
 
   const imageSrc = getCardImageSrc(emblem?.card);
 
@@ -198,6 +214,28 @@ export default function PublicDeckCard({
                       "
                     >
                       {deck.tier}
+                    </span>
+                  )}
+
+                  {showAchievementBadge && (
+                    <span
+                      className={[
+                        "inline-flex items-center gap-1 rounded border px-1 py-0.5 text-[8px] font-black tracking-wide",
+                        achievement === "GR_FESTIVAL"
+                          ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.16)]"
+                          : achievement === "KC_MAX"
+                            ? "border-sky-400/40 bg-sky-400/10 text-sky-200"
+                            : "border-amber-400/40 bg-amber-400/10 text-amber-200",
+                      ].join(" ")}
+                      title={deck.placement ?? undefined}
+                    >
+                      {achievement === "GR_FESTIVAL" ? (
+                        <Zap className="h-2.5 w-2.5" />
+                      ) : (
+                        <Trophy className="h-2.5 w-2.5" />
+                      )}
+
+                      {getAchievementShortLabel(achievement)}
                     </span>
                   )}
                 </p>

@@ -151,6 +151,11 @@ export default async function UserProfilePage({ params }: Props) {
     } else if (d.achievement === "KC_MAX") {
       const label = d.placement?.trim() ? "KC Cup (" + d.placement.trim() + ")" : "KC Cup";
       counts.set(label, (counts.get(label) ?? 0) + 1);
+    } else if (d.achievement === "GR_FESTIVAL") {
+      const label = d.placement?.trim()
+        ? "GR Festival (" + d.placement.trim() + ")"
+        : "GR Festival";
+      counts.set(label, (counts.get(label) ?? 0) + 1);
     }
   }
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Award, Crown, Flame, LayoutGrid, Sparkles, Trophy } from "lucide-react";
+import { Award, Crown, Flame, LayoutGrid, Sparkles, Trophy, Zap } from "lucide-react";
 
 import PublicDeckCard from "@/components/decks/PublicDeckCard";
 import { formatDate } from "@/lib/format";
@@ -38,6 +38,7 @@ function normalizePlaceLabel(
 
   if (achievement === "KOG") return "King of Games";
   if (achievement === "KC_MAX") return "KC Cup Max";
+  if (achievement === "GR_FESTIVAL") return "GR Festival";
   if (achievement === "TOURNAMENT") return "Tournament Top";
   return "-";
 }
@@ -46,12 +47,14 @@ function getBadgeStyle(label: string): string {
   if (label === "1st Place") return "border-amber-400/40 bg-amber-400/10 text-amber-200";
   if (label === "2nd Place") return "border-slate-300/35 bg-slate-300/10 text-slate-100";
   if (label === "King of Games") return "border-rose-400/35 bg-rose-500/10 text-rose-200";
+  if (label.startsWith("GR Festival")) return "border-cyan-400/45 bg-cyan-400/10 text-cyan-200";
   return "border-sky-400/30 bg-sky-500/10 text-sky-200";
 }
 
 function BadgeIcon({ label }: { label: string }) {
   if (label === "1st Place") return <Crown className="mb-1.5 h-5 w-5 text-amber-300" />;
   if (label === "King of Games") return <Flame className="mb-1.5 h-5 w-5 text-rose-400" />;
+  if (label.startsWith("GR Festival")) return <Zap className="mb-1.5 h-5 w-5 text-cyan-300" />;
   return <Award className="mb-1.5 h-5 w-5 text-sky-300" />;
 }
 
@@ -148,6 +151,8 @@ export default function UserAchievementsAndDecks({
                             ? "Ranked · King of Games"
                             : deck.achievement === "KC_MAX"
                             ? "KC Cup"
+                            : deck.achievement === "GR_FESTIVAL"
+                            ? "Goha Rush Festival"
                             : "Community Deck"}
                         </span>
                       )}

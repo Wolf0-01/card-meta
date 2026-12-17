@@ -810,6 +810,9 @@ function pickSampleDeck(
       case "KC_MAX":
         return 2;
 
+      case "GR_FESTIVAL":
+        return 2;
+
       default:
         return 1;
     }

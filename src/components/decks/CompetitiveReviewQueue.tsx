@@ -233,19 +233,23 @@ export default function CompetitiveReviewQueue({
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className="
+                    className={`
                       rounded-md
                       border
-                      border-amber-400/30
-                      bg-amber-400/10
                       px-1.5
                       py-0.5
                       text-[9px]
                       font-black
                       uppercase
                       tracking-wide
-                      text-amber-200
-                    "
+                      ${
+                        achievement === "GR_FESTIVAL"
+                          ? "border-cyan-400/50 bg-cyan-400/10 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.16)]"
+                          : achievement === "KC_MAX"
+                            ? "border-sky-400/40 bg-sky-400/10 text-sky-200"
+                            : "border-amber-400/30 bg-amber-400/10 text-amber-200"
+                      }
+                    `}
                   >
                     {getAchievementShortLabel(
                       achievement

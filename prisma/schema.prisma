@@ -255,13 +255,13 @@ model Deck {
 
   /**
    * Logro competitivo declarado por el jugador.
-   * Valores: "NONE" | "KOG" | "KC_MAX" | "TOURNAMENT".
+   * Valores: "NONE" | "KOG" | "KC_MAX" | "GR_FESTIVAL" | "TOURNAMENT".
    */
   achievement String @default("NONE")
 
   /**
    * Puesto competitivo. Torneos: "1st" | "2nd" | "Top 4" | "Top 8".
-   * KC Cup: "DLv. MAX" | "Top 100 Global" | "Global Rank 1/2/3".
+   * KC Cup / GR Festival: "DLv. MAX" | "Top 100 Global" | "Global Rank 1..100".
    */
   placement String?
 

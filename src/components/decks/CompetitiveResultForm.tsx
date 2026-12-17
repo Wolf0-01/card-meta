@@ -113,8 +113,9 @@ const FIELD_CLASS = `
 
 /**
  * Bloque opcional para declarar un resultado competitivo
- * (King of Games, KC Cup DLv. Max o torneo). El staff se
- * auto-aprueba en el servidor; los USER quedan pendientes.
+ * (King of Games, KC Cup DLv. Max, GR Festival DLv. Max o
+ * torneo). El staff se auto-aprueba en el servidor; los USER
+ * quedan pendientes.
  */
 export default function CompetitiveResultForm({
   value,
@@ -170,8 +171,8 @@ export default function CompetitiveResultForm({
           </p>
 
           <p className="mt-1 text-[10px] leading-4 text-foreground-muted">
-            Optional. Attach a tournament, KC Cup or
-            King of Games result to this deck.
+            Optional. Attach a tournament, KC Cup, GR
+            Festival or King of Games result to this deck.
           </p>
         </div>
 
@@ -246,6 +247,10 @@ export default function CompetitiveResultForm({
 
             <option value="KC_MAX">
               {getAchievementLabel("KC_MAX")}
+            </option>
+
+            <option value="GR_FESTIVAL">
+              {getAchievementLabel("GR_FESTIVAL")}
             </option>
 
             <option value="TOURNAMENT">
