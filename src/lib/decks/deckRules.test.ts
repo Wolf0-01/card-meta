@@ -767,6 +767,10 @@ interface TestSortableCard {
 
     legend?: boolean | null;
 
+    banlist?: string | null;
+
+    banlistStatus?: string | null;
+
     format?: string | null;
   };
 }
@@ -793,6 +797,10 @@ function sortableCard(
 
     legend?: boolean | null;
 
+    banlist?: string | null;
+
+    banlistStatus?: string | null;
+
     format?: string | null;
   } = {}
 ): TestSortableCard {
@@ -810,6 +818,8 @@ function sortableCard(
       attack: options.attack ?? null,
       description: options.description ?? null,
       legend: options.legend ?? null,
+      banlist: options.banlist ?? null,
+      banlistStatus: options.banlistStatus ?? null,
       format: options.format ?? null,
     },
   };
@@ -1081,7 +1091,7 @@ describe("sortDeckCards (Duel Links Meta)", () => {
 });
 
 describe("sortDeckCards (Rush Duel)", () => {
-  it("ordena Maximum → Effect → Normal → Spells → Traps como Duel Links Meta", () => {
+  it("ordena Maximum → Effect → Ritual → Normal → Legend Spell → Spell → Legend Trap → Trap como Duel Links Meta", () => {
     const cards = [
       sortableCard(
         "Alpha Trap",
@@ -1096,49 +1106,106 @@ describe("sortDeckCards (Rush Duel)", () => {
         { legend: true }
       ),
       sortableCard(
+        "Compulsory Evacuation Device",
+        "Trap Card",
+        "UR",
+        1,
+        { banlistStatus: "LIMITED_1" }
+      ),
+      sortableCard(
         "Alpha Spell",
         "Spell Card",
         "N"
       ),
       sortableCard(
-        "Zeta Legend Spell",
+        "Beta Spell",
         "Spell Card",
-        "R",
-        1,
-        { legend: true }
+        "UR"
       ),
       sortableCard(
-        "Normal Lv4",
-        "Normal Monster",
+        "Legend Spell Tail",
+        "Spell Card",
+        "SR",
+        1,
+        {
+          description:
+            "This card is treated as a Legend Card while in the hand or Graveyard.",
+        }
+      ),
+      sortableCard(
+        "Pot of Greed",
+        "Spell Card",
         "UR",
+        1,
+        { banlistStatus: "limited1" }
+      ),
+      sortableCard(
+        "Normal N",
+        "Normal Monster",
+        "N",
         1,
         { level: 4, attack: 2000 }
       ),
       sortableCard(
-        "Normal Lv8",
+        "Normal SR Lv8",
         "Normal Monster",
-        "N",
+        "SR",
         1,
-        { level: 8, attack: 2500 }
+        { level: 8, attack: 3000 }
       ),
       sortableCard(
-        "Effect Lv4 Low",
+        "Red-Eyes Black Dragon",
+        "Normal Monster",
+        "UR",
+        1,
+        { level: 7, attack: 2400 }
+      ),
+      sortableCard(
+        "Ritual SR High Level",
+        "Ritual Monster",
+        "SR",
+        1,
+        { level: 10, attack: 3300 }
+      ),
+      sortableCard(
+        "Magician of Black Chaos",
+        "Ritual Monster",
+        "UR",
+        1,
+        { level: 8, attack: 2800 }
+      ),
+      sortableCard(
+        "Effect UR Atk 1800",
+        "Effect Monster",
+        "UR",
+        1,
+        { level: 4, attack: 1800 }
+      ),
+      sortableCard(
+        "Effect UR Atk 1500",
         "Effect Monster",
         "UR",
         1,
         { level: 4, attack: 1500 }
       ),
       sortableCard(
-        "Effect Lv4 High",
+        "Effect UR Lv3",
         "Effect Monster",
-        "N",
+        "UR",
         1,
-        { level: 4, attack: 1800 }
+        { level: 3, attack: 2000 }
       ),
       sortableCard(
-        "Effect Lv7",
+        "Chaos Winged Dragon",
         "Effect Monster",
-        "R",
+        "SR",
+        1,
+        { level: 4, attack: 1400 }
+      ),
+      sortableCard(
+        "Effect N",
+        "Effect Monster",
+        "N",
         1,
         { level: 7, attack: 2500 }
       ),
@@ -1183,20 +1250,28 @@ describe("sortDeckCards (Rush Duel)", () => {
         "Magnum Overlord [L]",
         "Magnum Overlord",
         "Magnum Overlord [R]",
-        "Effect Lv7",
-        "Effect Lv4 High",
-        "Effect Lv4 Low",
-        "Normal Lv8",
-        "Normal Lv4",
-        "Zeta Legend Spell",
+        "Effect UR Atk 1800",
+        "Effect UR Atk 1500",
+        "Effect UR Lv3",
+        "Chaos Winged Dragon",
+        "Effect N",
+        "Magician of Black Chaos",
+        "Ritual SR High Level",
+        "Red-Eyes Black Dragon",
+        "Normal SR Lv8",
+        "Normal N",
+        "Pot of Greed",
+        "Legend Spell Tail",
+        "Beta Spell",
         "Alpha Spell",
+        "Compulsory Evacuation Device",
         "Beta Trap",
         "Alpha Trap",
       ]
     );
   });
 
-  it("detecta Maximum por type, race o descripción y respeta Nivel y piezas", () => {
+  it("detecta Maximum y Ritual por type, race o frameType y respeta Nivel y piezas", () => {
     const cards = [
       sortableCard(
         "Effect Monster",
@@ -1211,6 +1286,27 @@ describe("sortDeckCards (Rush Duel)", () => {
         "UR",
         1,
         { level: 8, attack: 3000 }
+      ),
+      sortableCard(
+        "Ritual By Type",
+        "Ritual Monster",
+        "UR",
+        1,
+        { level: 8, attack: 2800 }
+      ),
+      sortableCard(
+        "Ritual By Frame",
+        "Monster",
+        "SR",
+        1,
+        { level: 6, attack: 2400, frameType: "Ritual" }
+      ),
+      sortableCard(
+        "Ritual By Race",
+        "Effect Monster",
+        "R",
+        1,
+        { level: 4, attack: 1600, race: "Ritual" }
       ),
       sortableCard(
         "Rare Maximum",
@@ -1259,7 +1355,64 @@ describe("sortDeckCards (Rush Duel)", () => {
         "Low Max (L)",
         "Low Max (R)",
         "Effect Monster",
+        "Ritual By Type",
+        "Ritual By Frame",
+        "Ritual By Race",
         "Normal Monster",
+      ]
+    );
+  });
+
+  it("detecta cartas Legend por rareza, tipo, descripción y banlist", () => {
+    const cards = [
+      sortableCard(
+        "Rarity Legend Spell",
+        "Spell Card",
+        "Legend"
+      ),
+      sortableCard(
+        "Banlist Spell",
+        "Spell Card",
+        "N",
+        1,
+        { banlistStatus: "LIMITED_1" }
+      ),
+      sortableCard(
+        "Description Legend Spell",
+        "Spell Card",
+        "N",
+        1,
+        {
+          description:
+            "This card is treated as a Legend Card while in the hand.",
+        }
+      ),
+      sortableCard(
+        "Alpha Spell UR",
+        "Spell Card",
+        "UR"
+      ),
+      sortableCard(
+        "Type Legend Trap",
+        "Legend Trap",
+        "N"
+      ),
+      sortableCard(
+        "Alpha Trap UR",
+        "Trap Card",
+        "UR"
+      ),
+    ];
+
+    assert.deepEqual(
+      sortedNames(cards, { format: "rush" }),
+      [
+        "Banlist Spell",
+        "Description Legend Spell",
+        "Rarity Legend Spell",
+        "Alpha Spell UR",
+        "Type Legend Trap",
+        "Alpha Trap UR",
       ]
     );
   });

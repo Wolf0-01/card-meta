@@ -79,6 +79,10 @@ interface DeckSortableCard {
 
     legend?: boolean | null;
 
+    banlist?: string | null;
+
+    banlistStatus?: string | null;
+
     format?: string | null;
   };
 }
@@ -314,13 +318,15 @@ function compareSpeedDeckCards(
 
 /**
  * Posiciones del Main Deck de Rush Duel (Duel Links Meta):
- * Maximum → Effect → Normal → Spell → Trap → Other.
+ * Maximum → Effect → Ritual → Normal → Spell → Trap → Other.
  */
 const RUSH_GROUP_MAXIMUM = 0;
 
 const RUSH_GROUP_EFFECT = 1;
 
-const RUSH_GROUP_NORMAL = 2;
+const RUSH_GROUP_RITUAL = 2;
+
+const RUSH_GROUP_NORMAL = 3;
 
 const RUSH_GROUP_SPELL = 10;
 
@@ -328,18 +334,39 @@ const RUSH_GROUP_TRAP = 20;
 
 const RUSH_GROUP_OTHER = 30;
 
+function hasAnyField(
+  fields: Array<string | null | undefined>,
+  value: string
+): boolean {
+  return fields.some((field) =>
+    (field ?? "").toLowerCase().includes(value)
+  );
+}
+
 function isMaximumMonster(
   card: DeckSortableCard
 ): boolean {
-  const fields = [
-    card.card.type,
-    card.card.race,
-    card.card.frameType,
-    card.card.description,
-  ];
+  return hasAnyField(
+    [
+      card.card.type,
+      card.card.race,
+      card.card.frameType,
+      card.card.description,
+    ],
+    "maximum"
+  );
+}
 
-  return fields.some((value) =>
-    (value ?? "").toLowerCase().includes("maximum")
+function isRitualMonster(
+  card: DeckSortableCard
+): boolean {
+  return hasAnyField(
+    [
+      card.card.type,
+      card.card.race,
+      card.card.frameType,
+    ],
+    "ritual"
   );
 }
 
@@ -373,6 +400,10 @@ function getRushMainGroupRank(
         return RUSH_GROUP_MAXIMUM;
       }
 
+      if (isRitualMonster(card)) {
+        return RUSH_GROUP_RITUAL;
+      }
+
       const type = (
         card.card.type ?? ""
       ).toLowerCase();
@@ -395,6 +426,21 @@ function getRushMainGroupRank(
   }
 }
 
+function isLimitedOne(
+  value: string | null | undefined
+): boolean {
+  return (
+    (value ?? "")
+      .toLowerCase()
+      .replace(/[\s_-]+/g, "") === "limited1"
+  );
+}
+
+/**
+ * En Rush Duel las cartas Legend se reconocen por marca
+ * explícita, rareza/tipo/descripción con "Legend" o por su
+ * límite de 1 copia en la banlist (p. ej. Pot of Greed).
+ */
 function isLegendCard(
   card: DeckSortableCard
 ): boolean {
@@ -402,11 +448,24 @@ function isLegendCard(
     return true;
   }
 
+  if (
+    hasAnyField(
+      [
+        card.card.rarity,
+        card.card.type,
+        card.card.race,
+        card.card.description,
+      ],
+      "legend"
+    )
+  ) {
+    return true;
+  }
+
   return (
-    card.card.rarity ?? ""
-  )
-    .toLowerCase()
-    .includes("legend");
+    isLimitedOne(card.card.banlistStatus) ||
+    isLimitedOne(card.card.banlist)
+  );
 }
 
 function getCardAttack(
@@ -418,11 +477,12 @@ function getCardAttack(
 /**
  * Orden de Duel Links Meta para Rush Duel en el Main Deck:
  *
- * 1. Monstruos Maximum (Nivel descendente y piezas [L] → central → [R]).
- * 2. Monstruos de Efecto (Nivel descendente, ATK descendente y nombre).
- * 3. Monstruos Normales (Nivel descendente, ATK descendente y nombre).
- * 4. Mágicas (Legend primero, luego nombre A → Z).
- * 5. Trampas (Legend primero, luego nombre A → Z).
+ * 1. Monstruos Maximum (Nivel descendente, piezas [L] → central → [R] y nombre).
+ * 2. Monstruos de Efecto (Rareza UR → N, Nivel descendente, ATK descendente y nombre).
+ * 3. Monstruos Ritual (Rareza UR → N, Nivel descendente, ATK descendente y nombre).
+ * 4. Monstruos Normales (Rareza UR → N, Nivel descendente, ATK descendente y nombre).
+ * 5. Mágicas: Legend primero, luego Rareza UR → N y nombre A → Z.
+ * 6. Trampas: Legend primero, luego Rareza UR → N y nombre A → Z.
  *
  * El Extra Deck mantiene el orden por bloques de Duel Links Meta.
  */
@@ -471,8 +531,17 @@ function compareRushDeckCards(
 
   if (
     group === RUSH_GROUP_EFFECT ||
+    group === RUSH_GROUP_RITUAL ||
     group === RUSH_GROUP_NORMAL
   ) {
+    const rarityDiff =
+      getRarityRank(a.card.rarity) -
+      getRarityRank(b.card.rarity);
+
+    if (rarityDiff !== 0) {
+      return rarityDiff;
+    }
+
     const levelDiff =
       getCardLevel(b) - getCardLevel(a);
 
@@ -500,6 +569,14 @@ function compareRushDeckCards(
 
     if (legendDiff !== 0) {
       return legendDiff;
+    }
+
+    const rarityDiff =
+      getRarityRank(a.card.rarity) -
+      getRarityRank(b.card.rarity);
+
+    if (rarityDiff !== 0) {
+      return rarityDiff;
     }
 
     return a.card.name.localeCompare(b.card.name);
