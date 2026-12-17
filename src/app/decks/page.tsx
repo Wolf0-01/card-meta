@@ -21,6 +21,8 @@ import DeckExplorerControls from "@/components/decks/DeckExplorerControls";
 
 import { getCurrentUser } from "@/lib/auth/currentUser";
 
+import { BTN_DLM_SECONDARY } from "@/lib/buttonStyles";
+
 import { canManageGuides } from "@/lib/auth/roles";
 
 import {
@@ -451,19 +453,7 @@ export default async function DecksPage({
 
                 <Link
                   href={resetHref}
-                  className="
-                    mt-2
-                    inline-flex
-                    items-center
-                    gap-1
-                    text-[10px]
-                    font-black
-                    uppercase
-                    tracking-[0.14em]
-                    text-blue-300
-                    transition-colors
-                    hover:text-blue-200
-                  "
+                  className={`mt-2 inline-flex items-center gap-1 px-3 py-2 text-[10px] font-black uppercase tracking-[0.14em] ${BTN_DLM_SECONDARY}`}
                 >
                   Reset filters
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -506,14 +496,7 @@ export default async function DecksPage({
                       },
                       result.page - 1
                     )}
-                    className="
-                      inline-flex
-                      items-center
-                      gap-1
-                      text-slate-300
-                      transition-colors
-                      hover:text-blue-200
-                    "
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.12em] ${BTN_DLM_SECONDARY}`}
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     Previous
@@ -540,14 +523,7 @@ export default async function DecksPage({
                       },
                       result.page + 1
                     )}
-                    className="
-                      inline-flex
-                      items-center
-                      gap-1
-                      text-slate-300
-                      transition-colors
-                      hover:text-blue-200
-                    "
+                    className={`inline-flex items-center gap-1 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.12em] ${BTN_DLM_SECONDARY}`}
                   >
                     Next
                     <ArrowRight className="h-3.5 w-3.5" />

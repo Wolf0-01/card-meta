@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 
+import { BTN_DLM_PRIMARY } from "@/lib/buttonStyles";
+
 import type {
   CardPreviewData,
 } from "@/types/CardPreviewData";
@@ -90,11 +92,7 @@ export default function CardSearch({
 
         <button
           onClick={searchCards}
-          className="
-            bg-blue-600
-            px-4
-            rounded
-          "
+          className={`px-4 text-[11px] font-black uppercase tracking-[0.1em] ${BTN_DLM_PRIMARY}`}
         >
           Search
         </button>

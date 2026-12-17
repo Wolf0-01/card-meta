@@ -20,6 +20,11 @@ import TierListTabs from "@/components/tier-list/TierListTabs";
 
 import { getCurrentUser } from "@/lib/auth/currentUser";
 
+import {
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 import { canManageGuides } from "@/lib/auth/roles";
 
 import {
@@ -402,19 +407,7 @@ export default async function TierListPage({
 
             <Link
               href="/tournaments"
-              className="
-                mt-2
-                inline-flex
-                items-center
-                gap-1
-                text-[10px]
-                font-black
-                uppercase
-                tracking-[0.14em]
-                text-blue-300
-                transition-colors
-                hover:text-blue-200
-              "
+              className={`mt-2 inline-flex items-center gap-1 px-3 py-2 text-[10px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY}`}
             >
               View tournaments
             </Link>
@@ -456,11 +449,7 @@ export default async function TierListPage({
 
           <Link
             href="/decks"
-            className="
-              text-blue-300
-              transition-colors
-              hover:text-blue-200
-            "
+            className={`px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.12em] ${BTN_DLM_SECONDARY}`}
           >
             Explore all decks
           </Link>

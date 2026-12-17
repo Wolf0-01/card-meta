@@ -15,6 +15,11 @@ import {
 } from "lucide-react";
 
 import {
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
+import {
   getAchievementShortLabel,
   normalizeAchievement,
   normalizePlacement,
@@ -300,23 +305,7 @@ export default function CompetitiveReviewQueue({
                     href={item.proofUrl}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="
-                      inline-flex
-                      items-center
-                      gap-1
-                      rounded-lg
-                      border
-                      border-slate-700
-                      bg-slate-800/60
-                      px-2
-                      py-1.5
-                      text-[10px]
-                      font-semibold
-                      text-slate-300
-                      transition-colors
-                      hover:border-blue-400/40
-                      hover:text-blue-200
-                    "
+                    className={`inline-flex items-center gap-1 px-2 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] ${BTN_DLM_SECONDARY}`}
                   >
                     <ExternalLink className="h-3 w-3" />
                     Proof
@@ -327,26 +316,7 @@ export default function CompetitiveReviewQueue({
                   type="button"
                   onClick={() => approve(item)}
                   disabled={busyId === item.id}
-                  className="
-                    inline-flex
-                    items-center
-                    gap-1
-                    rounded-lg
-                    border
-                    border-emerald-500/40
-                    bg-emerald-500/10
-                    px-2
-                    py-1.5
-                    text-[10px]
-                    font-black
-                    uppercase
-                    tracking-wide
-                    text-emerald-300
-                    transition-colors
-                    hover:bg-emerald-500/20
-                    disabled:cursor-wait
-                    disabled:opacity-60
-                  "
+                  className={`inline-flex items-center gap-1 px-2 py-1.5 text-[10px] font-black uppercase tracking-[0.08em] ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-60`}
                 >
                   <Check className="h-3 w-3" />
                   {busyId === item.id

@@ -34,6 +34,12 @@ import type {
 } from "@/lib/admin/activity";
 
 import {
+  BTN_DLM_DANGER,
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
+import {
   getAchievementShortLabel,
   normalizeAchievement,
   normalizePlacement,
@@ -902,12 +908,11 @@ export default function AdminCommunityActivity({
                           });
                         }}
                         disabled={deckBusy}
-                        className={[
-                          "inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[9px] font-black uppercase tracking-wide transition-colors disabled:cursor-wait disabled:opacity-60",
+                        className={`inline-flex items-center gap-1 px-2 py-1.5 text-[9px] font-black uppercase tracking-wide ${
                           deck.verified
-                            ? "border-amber-500/40 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20"
-                            : "border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20",
-                        ].join(" ")}
+                            ? BTN_DLM_SECONDARY
+                            : BTN_DLM_PRIMARY
+                        } disabled:cursor-wait disabled:opacity-60`}
                       >
                         {deckBusy ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -929,12 +934,11 @@ export default function AdminCommunityActivity({
                           });
                         }}
                         disabled={deckBusy}
-                        className={[
-                          "inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[9px] font-black uppercase tracking-wide transition-colors disabled:cursor-wait disabled:opacity-60",
+                        className={`inline-flex items-center gap-1 px-2 py-1.5 text-[9px] font-black uppercase tracking-wide ${
                           deck.isPublic
-                            ? "border-rose-500/40 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
-                            : "border-sky-500/40 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20",
-                        ].join(" ")}
+                            ? BTN_DLM_DANGER
+                            : BTN_DLM_PRIMARY
+                        } disabled:cursor-wait disabled:opacity-60`}
                       >
                         {deck.isPublic ? (
                           <EyeOff className="h-3 w-3" />
@@ -1253,26 +1257,7 @@ export default function AdminCommunityActivity({
                               void deleteComment(comment);
                             }}
                             disabled={commentBusy}
-                            className="
-                              inline-flex
-                              items-center
-                              gap-1
-                              rounded-lg
-                              border
-                              border-rose-500/50
-                              bg-rose-500/15
-                              px-2
-                              py-1.5
-                              text-[9px]
-                              font-black
-                              uppercase
-                              tracking-wide
-                              text-rose-200
-                              transition-colors
-                              hover:bg-rose-500/25
-                              disabled:cursor-wait
-                              disabled:opacity-60
-                            "
+                            className={`inline-flex items-center gap-1 px-2 py-1.5 text-[9px] font-black uppercase tracking-wide ${BTN_DLM_DANGER} disabled:cursor-wait disabled:opacity-60`}
                           >
                             {commentBusy ? (
                               <Loader2 className="h-3 w-3 animate-spin" />
@@ -1288,26 +1273,7 @@ export default function AdminCommunityActivity({
                               setConfirmCommentId(null);
                             }}
                             disabled={commentBusy}
-                            className="
-                              inline-flex
-                              items-center
-                              gap-1
-                              rounded-lg
-                              border
-                              border-slate-700
-                              bg-slate-800/60
-                              px-2
-                              py-1.5
-                              text-[9px]
-                              font-black
-                              uppercase
-                              tracking-wide
-                              text-slate-300
-                              transition-colors
-                              hover:border-slate-500
-                              disabled:cursor-wait
-                              disabled:opacity-60
-                            "
+                            className={`inline-flex items-center gap-1 px-2 py-1.5 text-[9px] font-black uppercase tracking-wide ${BTN_DLM_SECONDARY} disabled:cursor-wait disabled:opacity-60`}
                           >
                             <X className="h-3 w-3" />
                             Cancel
@@ -1319,24 +1285,7 @@ export default function AdminCommunityActivity({
                           onClick={() => {
                             setConfirmCommentId(comment.id);
                           }}
-                          className="
-                            inline-flex
-                            items-center
-                            gap-1
-                            rounded-lg
-                            border
-                            border-rose-500/40
-                            bg-rose-500/10
-                            px-2
-                            py-1.5
-                            text-[9px]
-                            font-black
-                            uppercase
-                            tracking-wide
-                            text-rose-200
-                            transition-colors
-                            hover:bg-rose-500/20
-                          "
+                          className={`inline-flex items-center gap-1 px-2 py-1.5 text-[9px] font-black uppercase tracking-wide ${BTN_DLM_DANGER}`}
                         >
                           <Trash2 className="h-3 w-3" />
                           Delete

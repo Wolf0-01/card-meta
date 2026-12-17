@@ -30,6 +30,11 @@ import {
 } from "@/components/cards/cardRarity";
 
 import {
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
+import {
   formatDate,
   formatNumber,
 } from "@/lib/format";
@@ -1082,7 +1087,7 @@ export default function PackOpeningSimulator() {
                     type="button"
                     onClick={() => openPacks(1)}
                     disabled={packsLeft <= 0}
-                    className="group flex items-center justify-between gap-3 rounded-xl bg-sky-600 px-3.5 py-3 text-left text-white transition-colors hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-40"
+                    className={`group flex items-center justify-between gap-3 px-3.5 py-3 text-left ${BTN_DLM_PRIMARY} disabled:cursor-not-allowed disabled:opacity-40`}
                   >
                     <span className="flex min-w-0 items-center gap-2.5">
                       <span className="min-w-0">
@@ -1147,7 +1152,7 @@ export default function PackOpeningSimulator() {
                   type="button"
                   onClick={resetBox}
                   disabled={packsOpened === 0}
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700/70 bg-[#070D1F]/90 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] ${BTN_DLM_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset Box
@@ -1158,7 +1163,7 @@ export default function PackOpeningSimulator() {
                   onClick={() =>
                     setShowPool((visible) => !visible)
                   }
-                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700/70 bg-[#070D1F]/90 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+                  className={`inline-flex items-center justify-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-[0.12em] ${BTN_DLM_SECONDARY}`}
                 >
                   {showPool
                     ? "Hide Box Pool"

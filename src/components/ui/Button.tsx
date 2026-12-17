@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { ButtonHTMLAttributes, ReactNode } from "react";
 
+import {
+  BTN_DLM_DANGER,
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 type Variant =
   | "primary"
   | "secondary"
@@ -28,39 +34,33 @@ export default function Button({
   ...props
 }: ButtonProps) {
   const variants = {
-    primary:
-      "bg-primary text-white hover:bg-primary-hover",
+    primary: BTN_DLM_PRIMARY,
 
-    secondary:
-      "bg-surface text-foreground border border-border hover:border-primary",
+    secondary: BTN_DLM_SECONDARY,
 
-    outline:
-      "border border-primary text-primary bg-transparent hover:bg-primary/10",
+    outline: BTN_DLM_SECONDARY,
 
     ghost:
-      "text-foreground hover:bg-surface",
+      "rounded text-foreground transition-colors duration-150 hover:bg-surface",
 
-    success:
-      "bg-emerald-600 text-white hover:bg-emerald-500",
+    success: BTN_DLM_PRIMARY,
 
-    danger:
-      "bg-red-600 text-white hover:bg-red-500",
+    danger: BTN_DLM_DANGER,
   };
 
   const sizes = {
-    sm: "px-3 py-1.5 text-sm",
-    md: "px-4 py-2 text-sm",
-    lg: "px-6 py-3 text-base",
+    sm: "px-3 py-1.5 text-[10px]",
+    md: "px-4 py-2 text-[11px]",
+    lg: "px-6 py-3 text-xs",
   };
 
   const classes = `
     inline-flex
     items-center
     justify-center
-    rounded-lg
-    font-medium
-    transition-all
-    duration-200
+    font-black
+    uppercase
+    tracking-[0.1em]
     focus:outline-none
     focus:ring-2
     focus:ring-primary/30

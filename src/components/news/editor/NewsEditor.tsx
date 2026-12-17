@@ -22,6 +22,12 @@ import {
 
 import GuideCardPicker from "@/components/guides/editor/GuideCardPicker";
 
+import {
+  BTN_DLM_DANGER,
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 import type {
   NewsCoverOption,
   NewsEditorCard,
@@ -781,26 +787,7 @@ export default function NewsEditor({
             <button
               type="button"
               onClick={addSection}
-              className="
-                inline-flex
-                h-8
-                items-center
-                gap-1.5
-                rounded-lg
-                border
-                border-blue-500/40
-                bg-blue-500/10
-                px-3
-                text-[9px]
-                font-black
-                uppercase
-                tracking-[0.14em]
-                text-blue-200
-                transition-colors
-                hover:border-blue-400
-                hover:bg-blue-500/20
-                hover:text-white
-              "
+              className={`inline-flex h-8 items-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY}`}
             >
               <Plus className="h-3.5 w-3.5" />
               Add section
@@ -904,24 +891,7 @@ export default function NewsEditor({
                           ? "The article needs at least one section"
                           : "Remove section"
                       }
-                      className="
-                        flex
-                        h-8
-                        w-8
-                        shrink-0
-                        items-center
-                        justify-center
-                        rounded-lg
-                        border
-                        border-slate-700/70
-                        bg-[#070D1F]
-                        text-slate-500
-                        transition-colors
-                        hover:border-red-500/50
-                        hover:text-red-300
-                        disabled:cursor-not-allowed
-                        disabled:opacity-30
-                      "
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center ${BTN_DLM_DANGER} disabled:cursor-not-allowed disabled:opacity-30`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -1020,24 +990,7 @@ export default function NewsEditor({
             <div className="flex items-center gap-2">
               <Link
                 href={backHref}
-                className="
-                  inline-flex
-                  h-8
-                  items-center
-                  rounded-lg
-                  border
-                  border-slate-700/70
-                  bg-[#070D1F]
-                  px-3
-                  text-[9px]
-                  font-black
-                  uppercase
-                  tracking-[0.14em]
-                  text-slate-300
-                  transition-colors
-                  hover:border-slate-500
-                  hover:text-white
-                "
+                className={`inline-flex h-8 items-center px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_SECONDARY}`}
               >
                 Cancel
               </Link>
@@ -1045,28 +998,7 @@ export default function NewsEditor({
               <button
                 type="submit"
                 disabled={saving}
-                className="
-                  inline-flex
-                  h-8
-                  items-center
-                  gap-1.5
-                  rounded-lg
-                  border
-                  border-emerald-500/40
-                  bg-emerald-500/15
-                  px-3
-                  text-[9px]
-                  font-black
-                  uppercase
-                  tracking-[0.14em]
-                  text-emerald-200
-                  transition-colors
-                  hover:border-emerald-400
-                  hover:bg-emerald-500/25
-                  hover:text-white
-                  disabled:cursor-wait
-                  disabled:opacity-60
-                "
+                className={`inline-flex h-8 items-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-60`}
               >
                 {saving ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

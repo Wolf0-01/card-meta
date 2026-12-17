@@ -14,6 +14,8 @@ import {
   X,
 } from "lucide-react";
 
+import { BTN_DLM_DANGER } from "@/lib/buttonStyles";
+
 import type { GuideEditorCard } from "@/lib/guides/editor";
 
 import type { CardPreviewData } from "@/types/CardPreviewData";
@@ -294,25 +296,7 @@ export default function GuideCardPicker({
                 }
                 aria-label={`Remove ${card.name}`}
                 title={`Remove ${card.name}`}
-                className="
-                  absolute
-                  right-1
-                  top-1
-                  flex
-                  h-5
-                  w-5
-                  items-center
-                  justify-center
-                  rounded-full
-                  border
-                  border-white/20
-                  bg-black/80
-                  text-white
-                  opacity-0
-                  transition-all
-                  group-hover:opacity-100
-                  hover:bg-red-600
-                "
+                className={`absolute right-1 top-1 flex h-5 w-5 items-center justify-center opacity-0 transition-opacity group-hover:opacity-100 ${BTN_DLM_DANGER}`}
               >
                 <X className="h-3 w-3" />
               </button>

@@ -496,26 +496,7 @@ export default function TournamentResultCard({
           >
             <Link
               href={championHref}
-              className="
-                inline-flex
-                h-8
-                items-center
-                gap-1
-                rounded-lg
-                border
-                border-amber-400/40
-                bg-amber-400/10
-                px-2.5
-                text-[8px]
-                font-black
-                uppercase
-                tracking-[0.12em]
-                text-amber-100
-                transition-colors
-                hover:border-amber-300
-                hover:bg-amber-400/20
-                hover:text-white
-              "
+              className="inline-flex h-8 items-center gap-1 rounded border border-sky-300/25 bg-gradient-to-b from-[#3B628C] to-[#2D4D70] px-2.5 text-[8px] font-black uppercase tracking-[0.12em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300/45 hover:from-[#4773A3] hover:to-[#355A82]"
               title={
                 championDeck
                   ? championDeck.isExactList
@@ -711,26 +692,7 @@ function PodiumRow({
       {placement.deck ? (
         <Link
           href={placement.deck.href}
-          className="
-            inline-flex
-            shrink-0
-            items-center
-            gap-0.5
-            rounded
-            border
-            border-blue-500/30
-            bg-blue-500/10
-            px-1.5
-            py-1
-            text-[7px]
-            font-black
-            uppercase
-            tracking-[0.08em]
-            text-blue-200
-            transition-colors
-            hover:border-blue-400/70
-            hover:text-white
-          "
+          className="inline-flex shrink-0 items-center gap-0.5 rounded border border-slate-600/50 bg-gradient-to-b from-[#16223F] to-[#0E172E] px-1.5 py-1 text-[7px] font-black uppercase tracking-[0.08em] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-500/70 hover:from-[#1D2C4F] hover:to-[#132040]"
           title={
             placement.deck.isExactList
               ? "Open the exact list"

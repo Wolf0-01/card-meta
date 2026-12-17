@@ -8,6 +8,8 @@ import Card from "@/components/ui/Card";
 import CardTooltip from "@/components/cards/CardTooltip";
 import DeckCardBadges from "@/components/decks/DeckCardBadges";
 
+import { BTN_DLM_PRIMARY } from "@/lib/buttonStyles";
+
 import { addCardToDeck } from "@/lib/deckStorage";
 import { getCardFrameColor } from "@/lib/cardColors";
 
@@ -135,19 +137,7 @@ export default function CardItem({
       {showButton && (
         <button
           onClick={handleAddDeck}
-          className="
-            mt-5
-            w-full
-            rounded-lg
-            bg-primary
-            py-2.5
-            text-sm
-            font-semibold
-            text-white
-            transition-colors
-            duration-200
-            hover:bg-primary-hover
-          "
+          className={`mt-5 w-full py-2.5 text-xs font-black uppercase tracking-[0.08em] ${BTN_DLM_PRIMARY}`}
         >
           Add to Deck
         </button>

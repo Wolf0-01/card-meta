@@ -31,6 +31,8 @@ import {
 detectArchetype,
 } from "@/lib/archetypeClient";
 
+import { BTN_DLM_PRIMARY } from "@/lib/buttonStyles";
+
 import { DECK_RULES } from "@/lib/decks/rules";
 
 type Zone =
@@ -1155,21 +1157,7 @@ Builder </h1>
       !validation.isValid ||
       isSaving
     }
-    className="
-      mt-8
-      w-full
-      rounded-xl
-      bg-blue-600
-      py-4
-      font-bold
-      text-white
-      transition
-      hover:bg-blue-500
-      disabled:cursor-not-allowed
-      disabled:bg-zinc-700
-      disabled:text-zinc-400
-      disabled:hover:bg-zinc-700
-    "
+    className={`mt-8 w-full py-4 text-xs font-black uppercase tracking-[0.1em] ${BTN_DLM_PRIMARY} disabled:cursor-not-allowed disabled:opacity-50`}
   >
     {isSaving
       ? "Saving deck..."

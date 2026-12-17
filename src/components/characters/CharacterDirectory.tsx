@@ -12,6 +12,8 @@ import {
 
 import { useMemo, useState } from "react";
 
+import { BTN_DLM_PRIMARY } from "@/lib/buttonStyles";
+
 import type { CharacterListItem } from "@/lib/characters/queries";
 
 import {
@@ -123,26 +125,7 @@ export default function CharacterDirectory({
           {canManage && (
             <Link
               href="/characters/new"
-              className="
-                inline-flex
-                h-8
-                items-center
-                gap-1.5
-                rounded-lg
-                border
-                border-blue-500/40
-                bg-blue-500/10
-                px-3
-                text-[9px]
-                font-black
-                uppercase
-                tracking-[0.14em]
-                text-blue-200
-                transition-colors
-                hover:border-blue-400
-                hover:bg-blue-500/20
-                hover:text-white
-              "
+              className={`inline-flex h-8 items-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY}`}
             >
               <Plus className="h-3 w-3" />
               New Character

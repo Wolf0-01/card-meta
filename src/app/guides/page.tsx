@@ -17,6 +17,8 @@ import GuidePanoramaCard from "@/components/guides/GuidePanoramaCard";
 
 import { getCurrentUser } from "@/lib/auth/currentUser";
 
+import { BTN_DLM_PRIMARY } from "@/lib/buttonStyles";
+
 import { canManageGuides } from "@/lib/auth/roles";
 
 import {
@@ -87,26 +89,7 @@ export default async function GuidesPage() {
             {canManageGuides(user) && (
               <Link
                 href="/guides/new"
-                className="
-                  inline-flex
-                  h-8
-                  items-center
-                  gap-1.5
-                  rounded-lg
-                  border
-                  border-blue-500/40
-                  bg-blue-500/10
-                  px-3
-                  text-[9px]
-                  font-black
-                  uppercase
-                  tracking-[0.14em]
-                  text-blue-200
-                  transition-colors
-                  hover:border-blue-400
-                  hover:bg-blue-500/20
-                  hover:text-white
-                "
+                className={`inline-flex h-8 items-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY}`}
               >
                 <Plus className="h-3 w-3" />
                 New Guide

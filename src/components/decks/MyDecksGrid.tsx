@@ -25,6 +25,12 @@ import {
 
 import Button from "@/components/ui/Button";
 
+import {
+  BTN_DLM_DANGER,
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 import CompetitiveResultForm, {
   EMPTY_COMPETITIVE_RESULT,
   toCompetitiveResultValue,
@@ -84,13 +90,12 @@ const ACTION_BASE = `
   items-center
   justify-center
   gap-1.5
-  rounded-lg
-  border
   px-2
   py-1.5
-  text-[11px]
-  font-semibold
-  transition-colors
+  text-[10px]
+  font-black
+  uppercase
+  tracking-[0.08em]
   focus:outline-none
   focus:ring-2
 `;
@@ -1247,14 +1252,7 @@ export default function MyDecksGrid({
                                   deck
                                 )
                           }
-                          className={`
-                            ${ACTION_BASE}
-                            border-amber-500/30
-                            bg-amber-500/5
-                            text-amber-200
-                            hover:bg-amber-500/15
-                            focus:ring-amber-500/30
-                          `}
+                          className={`${ACTION_BASE} ${BTN_DLM_SECONDARY}`}
                         >
                           <Trophy className="h-3.5 w-3.5" />
 
@@ -1279,16 +1277,7 @@ export default function MyDecksGrid({
                                 approveBusyId ===
                                 deck.id
                               }
-                              className={`
-                                ${ACTION_BASE}
-                                border-emerald-500/40
-                                bg-emerald-500/10
-                                text-emerald-300
-                                hover:bg-emerald-500/20
-                                focus:ring-emerald-500/30
-                                disabled:cursor-wait
-                                disabled:opacity-60
-                              `}
+                              className={`${ACTION_BASE} ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-60`}
                             >
                               <ShieldCheck className="h-3.5 w-3.5" />
 
@@ -1320,14 +1309,7 @@ export default function MyDecksGrid({
                           onClick={() =>
                             setResultEditorId(null)
                           }
-                          className={`
-                            ${ACTION_BASE}
-                            border-border
-                            bg-surface
-                            text-foreground-muted
-                            hover:text-foreground
-                            focus:ring-primary/30
-                          `}
+                          className={`${ACTION_BASE} ${BTN_DLM_SECONDARY}`}
                         >
                           Cancel
                         </button>
@@ -1341,16 +1323,7 @@ export default function MyDecksGrid({
                             resultBusyId ===
                             deck.id
                           }
-                          className={`
-                            ${ACTION_BASE}
-                            border-primary/40
-                            bg-primary/10
-                            text-primary
-                            hover:bg-primary/20
-                            focus:ring-primary/30
-                            disabled:cursor-wait
-                            disabled:opacity-60
-                          `}
+                          className={`${ACTION_BASE} ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-60`}
                         >
                           {resultBusyId ===
                           deck.id
@@ -1454,14 +1427,7 @@ export default function MyDecksGrid({
                     {deck.isPublic && (
                       <Link
                         href={`/decks/${deck.slug}/${deck.identifier}`}
-                        className={`
-                          ${ACTION_BASE}
-                          border-primary/40
-                          bg-primary/10
-                          text-primary
-                          hover:bg-primary/20
-                          focus:ring-primary/30
-                        `}
+                        className={`${ACTION_BASE} ${BTN_DLM_PRIMARY}`}
                       >
                         <Eye className="h-3.5 w-3.5" />
                         View deck
@@ -1471,14 +1437,7 @@ export default function MyDecksGrid({
                     {isLocked ? (
                       <Link
                         href="/decks/new"
-                        className={`
-                          ${ACTION_BASE}
-                          border-amber-500/40
-                          bg-amber-500/10
-                          text-amber-200
-                          hover:bg-amber-500/20
-                          focus:ring-amber-500/30
-                        `}
+                        className={`${ACTION_BASE} ${BTN_DLM_PRIMARY}`}
                       >
                         <Plus className="h-3.5 w-3.5" />
                         Create New Deck
@@ -1487,15 +1446,7 @@ export default function MyDecksGrid({
                       <>
                         <Link
                           href={`/decks/${deck.id}/edit`}
-                          className={`
-                            ${ACTION_BASE}
-                            border-border
-                            bg-surface
-                            text-foreground
-                            hover:border-primary/50
-                            hover:text-primary
-                            focus:ring-primary/30
-                          `}
+                          className={`${ACTION_BASE} ${BTN_DLM_SECONDARY}`}
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           Edit
@@ -1506,15 +1457,7 @@ export default function MyDecksGrid({
                           onClick={() =>
                             openDeleteDialog(deck)
                           }
-                          className={`
-                            ${ACTION_BASE}
-                            border-transparent
-                            text-red-300/80
-                            hover:border-red-500/30
-                            hover:bg-red-500/10
-                            hover:text-red-200
-                            focus:ring-red-500/30
-                          `}
+                          className={`${ACTION_BASE} ${BTN_DLM_DANGER}`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Delete

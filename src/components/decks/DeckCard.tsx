@@ -2,6 +2,12 @@
 
 import Image from "next/image";
 
+import {
+  BTN_DLM_DANGER,
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 type DeckZone =
   | "main"
   | "extra";
@@ -224,17 +230,7 @@ export default function DeckCard({
             onClick={() =>
               onAddToZone("main")
             }
-            className="
-              rounded-md
-              bg-blue-600
-              px-1
-              py-1.5
-              text-[9px]
-              font-bold
-              text-white
-              transition
-              hover:bg-blue-500
-            "
+            className={`px-1 py-1.5 text-[9px] font-black uppercase tracking-[0.08em] ${BTN_DLM_PRIMARY}`}
           >
             MAIN
           </button>
@@ -244,17 +240,7 @@ export default function DeckCard({
             onClick={() =>
               onAddToZone("extra")
             }
-            className="
-              rounded-md
-              bg-violet-600
-              px-1
-              py-1.5
-              text-[9px]
-              font-bold
-              text-white
-              transition
-              hover:bg-violet-500
-            "
+            className={`px-1 py-1.5 text-[9px] font-black uppercase tracking-[0.08em] ${BTN_DLM_PRIMARY}`}
           >
             EXTRA
           </button>
@@ -280,16 +266,7 @@ export default function DeckCard({
                 event.stopPropagation();
                 onDecrease?.();
               }}
-              className="
-                flex-1
-                rounded-md
-                bg-zinc-700
-                py-1
-                text-sm
-                font-bold
-                text-white
-                hover:bg-zinc-600
-              "
+              className={`flex-1 py-1 text-sm font-black ${BTN_DLM_SECONDARY}`}
             >
               −
             </button>
@@ -300,16 +277,7 @@ export default function DeckCard({
                 event.stopPropagation();
                 onIncrease?.();
               }}
-              className="
-                flex-1
-                rounded-md
-                bg-blue-600
-                py-1
-                text-sm
-                font-bold
-                text-white
-                hover:bg-blue-500
-              "
+              className={`flex-1 py-1 text-sm font-black ${BTN_DLM_PRIMARY}`}
             >
               +
             </button>
@@ -321,16 +289,7 @@ export default function DeckCard({
               event.stopPropagation();
               onRemove?.();
             }}
-            className="
-              w-full
-              rounded-md
-              bg-red-600
-              py-1
-              text-xs
-              font-bold
-              text-white
-              hover:bg-red-500
-            "
+            className={`w-full py-1 text-xs font-black uppercase tracking-[0.08em] ${BTN_DLM_DANGER}`}
           >
             Delete
           </button>
@@ -358,17 +317,7 @@ export default function DeckCard({
                   disabled={
                     card.zone === zone
                   }
-                  className="
-                    rounded
-                    bg-zinc-700
-                    py-1
-                    text-[9px]
-                    text-white
-                    hover:bg-zinc-600
-                    disabled:cursor-default
-                    disabled:bg-zinc-800
-                    disabled:text-zinc-600
-                  "
+                  className={`py-1 text-[9px] font-black uppercase tracking-[0.08em] ${BTN_DLM_SECONDARY} disabled:cursor-default disabled:opacity-40`}
                 >
                   {zone.toUpperCase()}
                 </button>

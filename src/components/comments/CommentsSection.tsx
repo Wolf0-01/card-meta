@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MessageSquare, Send, Trash2 } from "lucide-react";
+import {
+  BTN_DLM_DANGER,
+  BTN_DLM_PRIMARY,
+} from "@/lib/buttonStyles";
+
 import { formatDate } from "@/lib/format";
 
 interface CommentAuthor {
@@ -134,7 +139,7 @@ export default function CommentsSection({
             <button
               type="submit"
               disabled={submitting || !content.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-4 py-2 text-xs font-black uppercase tracking-wider text-slate-950 transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+              className={`inline-flex items-center gap-1.5 px-4 py-2 text-[11px] font-black uppercase tracking-[0.1em] ${BTN_DLM_PRIMARY} disabled:cursor-not-allowed disabled:opacity-50`}
             >
               <Send className="h-3.5 w-3.5" />
               <span>{submitting ? "Posting..." : "Post Comment"}</span>
@@ -198,7 +203,7 @@ export default function CommentsSection({
                       type="button"
                       onClick={() => handleDelete(item.id)}
                       aria-label="Delete comment"
-                      className="text-slate-500 transition-colors hover:text-rose-400"
+                      className={`inline-flex h-7 w-7 items-center justify-center ${BTN_DLM_DANGER}`}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>

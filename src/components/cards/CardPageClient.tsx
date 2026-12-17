@@ -4,6 +4,8 @@ import { useState } from "react";
 
 import CardCatalog from "./CardCatalog";
 
+import { BTN_DLM_SECONDARY } from "@/lib/buttonStyles";
+
 import type { CardPreviewData } from "@/types/CardPreviewData";
 
 interface Props {
@@ -108,15 +110,7 @@ export default function CardPageClient({
               onClick={() =>
                 setSelectedCard(null)
               }
-              className="
-                mt-5
-                w-full
-                rounded-lg
-                bg-blue-600
-                py-2
-                font-bold
-                hover:bg-blue-700
-              "
+              className={`mt-5 w-full py-2 text-xs font-black uppercase tracking-[0.08em] ${BTN_DLM_SECONDARY}`}
             >
               Close
             </button>

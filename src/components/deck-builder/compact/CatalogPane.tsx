@@ -7,6 +7,8 @@ import {
 
 import SkillCardTile from "@/components/cards/skills/SkillCardTile";
 
+import { BTN_DLM_SECONDARY } from "@/lib/buttonStyles";
+
 import type { DuelFormat } from "@/lib/duelFormat";
 
 import type {
@@ -1233,21 +1235,7 @@ export default function CatalogPane({
           type="button"
           onClick={goToPreviousPage}
           disabled={!canGoBack || currentLoading}
-          className="
-            rounded-md
-            border
-            border-border
-            px-2.5
-            py-1
-            text-xs
-            font-semibold
-            text-foreground-secondary
-            transition-colors
-            hover:border-primary
-            hover:text-foreground
-            disabled:cursor-not-allowed
-            disabled:opacity-40
-          "
+          className={`px-2.5 py-1 text-xs font-black ${BTN_DLM_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}
         >
           ←
         </button>
@@ -1263,21 +1251,7 @@ export default function CatalogPane({
           disabled={
             !canGoForward || currentLoading
           }
-          className="
-            rounded-md
-            border
-            border-border
-            px-2.5
-            py-1
-            text-xs
-            font-semibold
-            text-foreground-secondary
-            transition-colors
-            hover:border-primary
-            hover:text-foreground
-            disabled:cursor-not-allowed
-            disabled:opacity-40
-          "
+          className={`px-2.5 py-1 text-xs font-black ${BTN_DLM_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}
         >
           →
         </button>

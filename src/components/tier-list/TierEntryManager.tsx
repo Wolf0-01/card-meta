@@ -16,6 +16,12 @@ import {
 } from "lucide-react";
 
 import {
+  BTN_DLM_DANGER,
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
+import {
   TIER_ENTRY_TIER_OPTIONS,
   type TierEntryEditorData,
   type TierEntryTier,
@@ -364,25 +370,7 @@ export default function TierEntryManager({
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          className="
-            inline-flex
-            h-8
-            items-center
-            gap-1.5
-            rounded-lg
-            border
-            border-slate-700/70
-            bg-[#070D1F]
-            px-3
-            text-[9px]
-            font-black
-            uppercase
-            tracking-[0.14em]
-            text-slate-300
-            transition-colors
-            hover:border-blue-400/60
-            hover:text-white
-          "
+          className={`inline-flex h-8 items-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_SECONDARY}`}
         >
           {open ? (
             <X className="h-3 w-3" />
@@ -576,28 +564,7 @@ export default function TierEntryManager({
             <button
               type="submit"
               disabled={pending === "create"}
-              className="
-                inline-flex
-                h-8
-                items-center
-                gap-1.5
-                rounded-lg
-                border
-                border-blue-500/40
-                bg-blue-500/10
-                px-3
-                text-[9px]
-                font-black
-                uppercase
-                tracking-[0.14em]
-                text-blue-200
-                transition-colors
-                hover:border-blue-400
-                hover:bg-blue-500/20
-                hover:text-white
-                disabled:cursor-not-allowed
-                disabled:opacity-60
-              "
+              className={`inline-flex h-8 items-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY} disabled:cursor-not-allowed disabled:opacity-60`}
             >
               {pending === "create" ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -745,23 +712,7 @@ export default function TierEntryManager({
                   onClick={() => handleDelete(entry)}
                   disabled={isPending}
                   aria-label={`Remove ${entry.archetype}`}
-                  className="
-                    inline-flex
-                    h-7
-                    w-7
-                    items-center
-                    justify-center
-                    rounded-md
-                    border
-                    border-red-500/30
-                    bg-red-500/10
-                    text-red-300
-                    transition-colors
-                    hover:border-red-400/70
-                    hover:text-red-100
-                    disabled:cursor-not-allowed
-                    disabled:opacity-60
-                  "
+                  className={`inline-flex h-7 w-7 items-center justify-center ${BTN_DLM_DANGER} disabled:cursor-not-allowed disabled:opacity-60`}
                 >
                   {isPending ? (
                     <Loader2 className="h-3 w-3 animate-spin" />

@@ -11,6 +11,11 @@ import {
   Share2,
 } from "lucide-react";
 
+import {
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 import type { MetaDeck } from "@/types/meta";
 
 interface TournamentDeckActionsProps {
@@ -94,24 +99,7 @@ export default function TournamentDeckActions({
         href={`/decks/new?clone=${encodeURIComponent(
           deck.identifier
         )}`}
-        className="
-          inline-flex
-          min-w-[150px]
-          flex-1
-          items-center
-          justify-center
-          rounded-lg
-          bg-primary
-          px-3
-          py-2
-          text-[10px]
-          font-black
-          uppercase
-          tracking-[0.08em]
-          text-white
-          transition-colors
-          hover:bg-primary-hover
-        "
+        className={`inline-flex min-w-[150px] flex-1 items-center justify-center px-3 py-2 text-[10px] font-black uppercase tracking-[0.08em] ${BTN_DLM_PRIMARY}`}
       >
         Build in Deck Builder
       </a>
@@ -121,27 +109,7 @@ export default function TournamentDeckActions({
         onClick={() => {
           void handleShare();
         }}
-        className="
-          inline-flex
-          shrink-0
-          items-center
-          justify-center
-          gap-1.5
-          rounded-lg
-          border
-          border-slate-600/80
-          bg-[#0B132B]
-          px-3
-          py-2
-          text-[10px]
-          font-black
-          uppercase
-          tracking-[0.08em]
-          text-slate-200
-          transition-colors
-          hover:border-sky-400/70
-          hover:text-white
-        "
+        className={`inline-flex shrink-0 items-center justify-center gap-1.5 px-3 py-2 text-[10px] font-black uppercase tracking-[0.08em] ${BTN_DLM_SECONDARY}`}
         aria-label={`Share ${deck.name}`}
       >
         {copied ? (

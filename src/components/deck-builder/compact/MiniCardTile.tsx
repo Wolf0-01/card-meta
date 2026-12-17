@@ -16,6 +16,8 @@ import BanlistBadge from "@/components/cards/BanlistBadge";
 
 import RarityBadge from "@/components/cards/RarityBadge";
 
+import { BTN_DLM_SECONDARY } from "@/lib/buttonStyles";
+
 import type { CardPreviewData } from "@/types/CardPreviewData";
 
 import type { DeckZone } from "@/types/deck";
@@ -290,24 +292,7 @@ export default function MiniCardTile({
 
               onRemoveOne?.();
             }}
-            className="
-              flex
-              h-5
-              flex-1
-              items-center
-              justify-center
-              rounded
-              border
-              border-border
-              bg-surface
-              text-[11px]
-              font-black
-              leading-none
-              text-foreground-muted
-              transition-colors
-              hover:border-amber-400/70
-              hover:text-amber-300
-            "
+            className={`flex h-5 flex-1 items-center justify-center text-[11px] font-black leading-none ${BTN_DLM_SECONDARY}`}
           >
             −
           </button>
@@ -320,24 +305,7 @@ export default function MiniCardTile({
 
               onAddOne?.();
             }}
-            className="
-              flex
-              h-5
-              flex-1
-              items-center
-              justify-center
-              rounded
-              border
-              border-border
-              bg-surface
-              text-[11px]
-              font-black
-              leading-none
-              text-foreground-muted
-              transition-colors
-              hover:border-emerald-400/70
-              hover:text-emerald-300
-            "
+            className={`flex h-5 flex-1 items-center justify-center text-[11px] font-black leading-none ${BTN_DLM_SECONDARY}`}
           >
             +
           </button>

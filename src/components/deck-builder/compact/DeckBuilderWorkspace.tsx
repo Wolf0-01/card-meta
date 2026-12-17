@@ -11,6 +11,11 @@ import {
 
 import Button from "@/components/ui/Button";
 
+import {
+  BTN_DLM_DANGER,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 import SkillHoverCard from "@/components/decks/SkillHoverCard";
 
 import CompetitiveResultForm, {
@@ -935,20 +940,7 @@ export default function DeckBuilderWorkspace({
                         suggestedArchetype
                       )
                     }
-                    className="
-                      shrink-0
-                      rounded-md
-                      border
-                      border-primary/40
-                      bg-primary/10
-                      px-2
-                      py-1
-                      text-[10px]
-                      font-black
-                      text-primary
-                      transition-colors
-                      hover:bg-primary/20
-                    "
+                    className={`shrink-0 px-2 py-1 text-[10px] font-black uppercase tracking-[0.06em] ${BTN_DLM_SECONDARY}`}
                   >
                     Use {suggestedArchetype}
                   </button>
@@ -1132,12 +1124,7 @@ export default function DeckBuilderWorkspace({
                       setError(null);
                     }
                   }}
-                  className="
-                    font-semibold
-                    text-foreground-muted
-                    transition-colors
-                    hover:text-red-300
-                  "
+                  className={`px-2 py-1 text-[9px] font-black uppercase tracking-[0.08em] ${BTN_DLM_DANGER}`}
                 >
                   Clear deck
                 </button>

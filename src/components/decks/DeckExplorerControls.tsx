@@ -24,6 +24,8 @@ import {
   Zap,
 } from "lucide-react";
 
+import { BTN_DLM_SECONDARY } from "@/lib/buttonStyles";
+
 import type { DuelFormat } from "@/lib/duelFormat";
 
 import {
@@ -555,26 +557,7 @@ export default function DeckExplorerControls({
             <button
               type="button"
               onClick={resetFilters}
-              className="
-                inline-flex
-                h-8
-                shrink-0
-                items-center
-                gap-1
-                rounded-md
-                border
-                border-slate-700/80
-                bg-[#070D1F]
-                px-2
-                text-[9px]
-                font-bold
-                uppercase
-                tracking-wide
-                text-slate-400
-                transition-colors
-                hover:border-red-500/50
-                hover:text-red-300
-              "
+              className={`inline-flex h-8 shrink-0 items-center gap-1 px-2 text-[9px] font-black uppercase tracking-wide ${BTN_DLM_SECONDARY}`}
             >
               <RotateCcw className="h-3 w-3" />
               Reset

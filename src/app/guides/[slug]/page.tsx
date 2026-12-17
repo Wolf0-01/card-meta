@@ -26,6 +26,11 @@ import GuidePanoramaCard from "@/components/guides/GuidePanoramaCard";
 
 import { getCurrentUser } from "@/lib/auth/currentUser";
 
+import {
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 import { canManageGuides } from "@/lib/auth/roles";
 
 import { formatDate } from "@/lib/format";
@@ -512,26 +517,7 @@ export default async function GuidePage({
               <div className="flex flex-wrap items-center gap-1.5">
                 <Link
                   href="/cards"
-                  className="
-                    inline-flex
-                    h-8
-                    items-center
-                    gap-1.5
-                    rounded-lg
-                    border
-                    border-blue-500/40
-                    bg-blue-500/10
-                    px-3
-                    text-[9px]
-                    font-black
-                    uppercase
-                    tracking-[0.14em]
-                    text-blue-200
-                    transition-colors
-                    hover:border-blue-400
-                    hover:bg-blue-500/20
-                    hover:text-white
-                  "
+                  className={`inline-flex h-8 items-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY}`}
                 >
                   <BookOpen className="h-3 w-3" />
                   Card Catalog
@@ -539,25 +525,7 @@ export default async function GuidePage({
 
                 <Link
                   href="/guides"
-                  className="
-                    inline-flex
-                    h-8
-                    items-center
-                    gap-1.5
-                    rounded-lg
-                    border
-                    border-slate-700/70
-                    bg-[#070D1F]
-                    px-3
-                    text-[9px]
-                    font-black
-                    uppercase
-                    tracking-[0.14em]
-                    text-slate-300
-                    transition-colors
-                    hover:border-blue-400/60
-                    hover:text-white
-                  "
+                  className={`inline-flex h-8 items-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_SECONDARY}`}
                 >
                   <ArrowLeft className="h-3 w-3" />
                   All Guides

@@ -27,6 +27,11 @@ import RarityBadge from "@/components/cards/RarityBadge";
 
 import SkillHoverCard from "@/components/decks/SkillHoverCard";
 
+import {
+  BTN_DLM_PRIMARY,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 import { formatNumber } from "@/lib/format";
 
 import {
@@ -1018,7 +1023,7 @@ export default function TestHandSimulator() {
                 <button
                   type="button"
                   onClick={() => drawOpening(4)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-emerald-500"
+                  className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] ${BTN_DLM_PRIMARY}`}
                 >
                   Draw 4 (Going 1st)
                 </button>
@@ -1026,7 +1031,7 @@ export default function TestHandSimulator() {
                 <button
                   type="button"
                   onClick={() => drawOpening(5)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-white transition-colors hover:bg-sky-500"
+                  className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] ${BTN_DLM_PRIMARY}`}
                 >
                   Draw 5 (Going 2nd)
                 </button>
@@ -1035,7 +1040,7 @@ export default function TestHandSimulator() {
                   type="button"
                   onClick={drawOne}
                   disabled={pile.length === 0}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-[#070D1F] px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] ${BTN_DLM_SECONDARY} disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   +1 Draw
                 </button>
@@ -1043,7 +1048,7 @@ export default function TestHandSimulator() {
                 <button
                   type="button"
                   onClick={resetHand}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-[#070D1F] px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-slate-300 transition-colors hover:border-slate-500 hover:text-white"
+                  className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] ${BTN_DLM_SECONDARY}`}
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Reset
@@ -1111,7 +1116,7 @@ export default function TestHandSimulator() {
                   <button
                     type="button"
                     onClick={clearRoles}
-                    className="rounded-md border border-slate-700 bg-[#070D1F] px-2 py-1 text-[8px] font-black uppercase tracking-[0.1em] text-slate-400 transition-colors hover:border-slate-500 hover:text-white"
+                    className={`px-2 py-1 text-[8px] font-black uppercase tracking-[0.1em] ${BTN_DLM_SECONDARY}`}
                   >
                     Clear tags
                   </button>
@@ -1335,7 +1340,7 @@ export default function TestHandSimulator() {
                       onClick={() =>
                         setSkillOpen((open) => !open)
                       }
-                      className="inline-flex items-center gap-2 rounded-lg border border-violet-400/50 bg-violet-500/15 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] text-violet-200 transition-colors hover:border-violet-300 hover:bg-violet-500/25"
+                      className={`inline-flex items-center gap-2 px-3 py-2 text-[10px] font-black uppercase tracking-[0.1em] ${BTN_DLM_PRIMARY}`}
                     >
                       Activate Skill
                     </button>
@@ -1384,7 +1389,7 @@ export default function TestHandSimulator() {
                         type="button"
                         onClick={revealSkillCard}
                         disabled={pile.length === 0}
-                        className="flex-1 rounded-lg bg-violet-600 px-2 py-1.5 text-[9px] font-black uppercase tracking-[0.08em] text-white transition-colors hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
+                        className={`flex-1 px-2 py-1.5 text-[9px] font-black uppercase tracking-[0.08em] ${BTN_DLM_PRIMARY} disabled:cursor-not-allowed disabled:opacity-40`}
                       >
                         Reveal &amp; add
                       </button>
@@ -1395,7 +1400,7 @@ export default function TestHandSimulator() {
                           setSkillOpen(false);
                           setSkillTargetId(null);
                         }}
-                        className="rounded-lg border border-slate-700 px-2 py-1.5 text-[9px] font-black uppercase tracking-[0.08em] text-slate-400 transition-colors hover:text-white"
+                        className={`px-2 py-1.5 text-[9px] font-black uppercase tracking-[0.08em] ${BTN_DLM_SECONDARY}`}
                       >
                         Cancel
                       </button>

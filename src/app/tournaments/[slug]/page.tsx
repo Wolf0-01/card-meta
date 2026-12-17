@@ -150,25 +150,7 @@ export default async function TournamentPage({
           {canManageGuides(user) && (
             <Link
               href={`/tournaments/${tournament.slug}/edit`}
-              className="
-                inline-flex
-                h-8
-                items-center
-                gap-1.5
-                rounded-lg
-                border
-                border-slate-700/70
-                bg-[#0B132B]
-                px-3
-                text-[9px]
-                font-black
-                uppercase
-                tracking-[0.14em]
-                text-slate-300
-                transition-colors
-                hover:border-blue-400/60
-                hover:text-white
-              "
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-slate-600/50 bg-gradient-to-b from-[#16223F] to-[#0E172E] px-3 text-[9px] font-black uppercase tracking-[0.14em] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-500/70 hover:from-[#1D2C4F] hover:to-[#132040]"
             >
               <Pencil className="h-3 w-3" />
               Edit

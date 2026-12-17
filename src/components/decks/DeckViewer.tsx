@@ -128,7 +128,7 @@ export default function DeckViewer({
             {prevDeckHref ? (
               <Link
                 href={prevDeckHref}
-                className="inline-flex min-w-[138px] items-center justify-center gap-2 rounded-md border border-slate-700/80 bg-[#08152E] px-5 py-2.5 text-xs font-semibold text-slate-300 transition-colors hover:border-sky-500/60 hover:bg-[#0D2147] hover:text-white"
+                className="inline-flex min-w-[138px] items-center justify-center gap-2 rounded border border-slate-600/50 bg-gradient-to-b from-[#16223F] to-[#0E172E] px-5 py-2.5 text-xs font-black uppercase tracking-[0.1em] text-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-150 hover:-translate-y-0.5 hover:border-slate-500/70 hover:from-[#1D2C4F] hover:to-[#132040]"
               >
                 <span aria-hidden="true" className="text-[10px]">
                   ◀
@@ -151,7 +151,7 @@ export default function DeckViewer({
             {nextDeckHref ? (
               <Link
                 href={nextDeckHref}
-                className="inline-flex min-w-[138px] items-center justify-center gap-2 rounded-md border border-sky-400/40 bg-[#1D568E] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#2569AC] sm:hidden"
+                className="inline-flex min-w-[138px] items-center justify-center gap-2 rounded border border-sky-300/25 bg-gradient-to-b from-[#3B628C] to-[#2D4D70] px-5 py-2.5 text-xs font-black uppercase tracking-[0.1em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300/45 hover:from-[#4773A3] hover:to-[#355A82] sm:hidden"
               >
                 <span>Next</span>
                 <span aria-hidden="true" className="text-[10px]">
@@ -246,7 +246,7 @@ export default function DeckViewer({
             {nextDeckHref ? (
               <Link
                 href={nextDeckHref}
-                className="inline-flex min-w-[138px] items-center justify-center gap-2 rounded-md border border-sky-400/40 bg-[#1D568E] px-5 py-2.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#2569AC]"
+                className="inline-flex min-w-[138px] items-center justify-center gap-2 rounded border border-sky-300/25 bg-gradient-to-b from-[#3B628C] to-[#2D4D70] px-5 py-2.5 text-xs font-black uppercase tracking-[0.1em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300/45 hover:from-[#4773A3] hover:to-[#355A82]"
               >
                 <span>Next</span>
                 <span aria-hidden="true" className="text-[10px]">
@@ -386,7 +386,7 @@ export default function DeckViewer({
 
               <Link
                 href="/decks/new"
-                className="mt-2.5 inline-flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/15 px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-amber-100 transition-colors hover:bg-amber-500/25"
+                className="mt-2.5 inline-flex items-center gap-1 rounded border border-sky-300/25 bg-gradient-to-b from-[#3B628C] to-[#2D4D70] px-2.5 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300/45 hover:from-[#4773A3] hover:to-[#355A82]"
               >
                 Create New Deck
               </Link>

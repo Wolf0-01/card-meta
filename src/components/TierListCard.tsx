@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { BTN_DLM_PRIMARY } from "@/lib/buttonStyles";
+
 import type {
 TierDeck,
 } from "@/components/home/TierListSection";
@@ -75,18 +77,7 @@ hover:shadow-blue-500/10
   </div>
 
   <div
-    className="
-      mt-5
-      inline-flex
-      rounded-lg
-      bg-blue-600
-      px-5
-      py-2
-      font-bold
-      text-white
-      transition
-      group-hover:bg-blue-500
-    "
+    className={`mt-5 inline-flex px-5 py-2 text-xs font-black uppercase tracking-[0.08em] ${BTN_DLM_PRIMARY}`}
   >
     View deck
   </div>

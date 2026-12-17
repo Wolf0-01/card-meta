@@ -4,6 +4,11 @@ import { useMemo } from "react";
 
 import CardItem from "@/components/cards/CardItem";
 
+import {
+  BTN_DLM_DANGER,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 import type {
   BuilderCard,
   DeckZone as DeckZoneType,
@@ -158,20 +163,7 @@ export default function DeckZone({
                       deckCard.quantity - 1
                     )
                   }
-                  className="
-                    flex
-                    h-7
-                    w-7
-                    items-center
-                    justify-center
-                    rounded
-                    bg-zinc-800
-                    text-sm
-                    font-bold
-                    text-white
-                    transition
-                    hover:bg-zinc-700
-                  "
+                  className={`flex h-7 w-7 items-center justify-center text-sm font-black ${BTN_DLM_SECONDARY}`}
                 >
                   −
                 </button>
@@ -200,20 +192,7 @@ export default function DeckZone({
                       deckCard.quantity + 1
                     )
                   }
-                  className="
-                    flex
-                    h-7
-                    w-7
-                    items-center
-                    justify-center
-                    rounded
-                    bg-zinc-800
-                    text-sm
-                    font-bold
-                    text-white
-                    transition
-                    hover:bg-zinc-700
-                  "
+                  className={`flex h-7 w-7 items-center justify-center text-sm font-black ${BTN_DLM_SECONDARY}`}
                 >
                   +
                 </button>
@@ -227,18 +206,7 @@ export default function DeckZone({
                     zone
                   )
                 }
-                className="
-                  w-full
-                  rounded
-                  bg-red-950
-                  px-2
-                  py-1
-                  text-xs
-                  font-semibold
-                  text-red-300
-                  transition
-                  hover:bg-red-900
-                "
+                className={`w-full px-2 py-1 text-xs font-black uppercase tracking-[0.08em] ${BTN_DLM_DANGER}`}
               >
                 Remove
               </button>

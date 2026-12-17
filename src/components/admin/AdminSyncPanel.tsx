@@ -13,6 +13,8 @@ import {
   Users,
 } from "lucide-react";
 
+import { BTN_DLM_PRIMARY } from "@/lib/buttonStyles";
+
 type AdminSyncTask =
   | "sets"
   | "cards"
@@ -239,31 +241,7 @@ export default function AdminSyncPanel({
               void runTask("sets");
             }}
             disabled={isRunning}
-            className="
-              mt-3
-              inline-flex
-              h-8
-              w-full
-              items-center
-              justify-center
-              gap-1.5
-              rounded-lg
-              border
-              border-sky-500/40
-              bg-sky-500/10
-              px-3
-              text-[9px]
-              font-black
-              uppercase
-              tracking-[0.14em]
-              text-sky-200
-              transition-colors
-              hover:border-sky-400
-              hover:bg-sky-500/20
-              hover:text-white
-              disabled:cursor-wait
-              disabled:opacity-50
-            "
+            className={`mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-50`}
           >
             {runningTask === "sets" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -340,31 +318,7 @@ export default function AdminSyncPanel({
               void runTask("cards");
             }}
             disabled={isRunning}
-            className="
-              mt-3
-              inline-flex
-              h-8
-              w-full
-              items-center
-              justify-center
-              gap-1.5
-              rounded-lg
-              border
-              border-emerald-500/40
-              bg-emerald-500/10
-              px-3
-              text-[9px]
-              font-black
-              uppercase
-              tracking-[0.14em]
-              text-emerald-200
-              transition-colors
-              hover:border-emerald-400
-              hover:bg-emerald-500/20
-              hover:text-white
-              disabled:cursor-wait
-              disabled:opacity-50
-            "
+            className={`mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-50`}
           >
             {runningTask === "cards" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -436,31 +390,7 @@ export default function AdminSyncPanel({
               void runTask("banlist");
             }}
             disabled={isRunning}
-            className="
-              mt-3
-              inline-flex
-              h-8
-              w-full
-              items-center
-              justify-center
-              gap-1.5
-              rounded-lg
-              border
-              border-rose-500/40
-              bg-rose-500/10
-              px-3
-              text-[9px]
-              font-black
-              uppercase
-              tracking-[0.14em]
-              text-rose-200
-              transition-colors
-              hover:border-rose-400
-              hover:bg-rose-500/20
-              hover:text-white
-              disabled:cursor-wait
-              disabled:opacity-50
-            "
+            className={`mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-50`}
           >
             {runningTask === "banlist" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -532,31 +462,7 @@ export default function AdminSyncPanel({
               void runTask("skills");
             }}
             disabled={isRunning}
-            className="
-              mt-3
-              inline-flex
-              h-8
-              w-full
-              items-center
-              justify-center
-              gap-1.5
-              rounded-lg
-              border
-              border-violet-500/40
-              bg-violet-500/10
-              px-3
-              text-[9px]
-              font-black
-              uppercase
-              tracking-[0.14em]
-              text-violet-200
-              transition-colors
-              hover:border-violet-400
-              hover:bg-violet-500/20
-              hover:text-white
-              disabled:cursor-wait
-              disabled:opacity-50
-            "
+            className={`mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-50`}
           >
             {runningTask === "skills" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -642,31 +548,7 @@ export default function AdminSyncPanel({
               void runTask("characters");
             }}
             disabled={isRunning}
-            className="
-              mt-3
-              inline-flex
-              h-8
-              w-full
-              items-center
-              justify-center
-              gap-1.5
-              rounded-lg
-              border
-              border-amber-500/40
-              bg-amber-500/10
-              px-3
-              text-[9px]
-              font-black
-              uppercase
-              tracking-[0.14em]
-              text-amber-200
-              transition-colors
-              hover:border-amber-400
-              hover:bg-amber-500/20
-              hover:text-white
-              disabled:cursor-wait
-              disabled:opacity-50
-            "
+            className={`mt-3 inline-flex h-8 w-full items-center justify-center gap-1.5 px-3 text-[9px] font-black uppercase tracking-[0.14em] ${BTN_DLM_PRIMARY} disabled:cursor-wait disabled:opacity-50`}
           >
             {runningTask === "characters" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

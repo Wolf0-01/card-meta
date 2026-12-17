@@ -185,7 +185,7 @@ export default async function TournamentsPage({
               {isStaff && (
                 <Link
                   href="/tournaments/new"
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-blue-500/40 bg-blue-500/10 px-3 text-[9px] font-black uppercase tracking-[0.14em] text-blue-200 transition-colors hover:border-blue-400 hover:bg-blue-500/20 hover:text-white"
+                  className="inline-flex h-8 items-center gap-1.5 rounded border border-sky-300/25 bg-gradient-to-b from-[#3B628C] to-[#2D4D70] px-3 text-[9px] font-black uppercase tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300/45 hover:from-[#4773A3] hover:to-[#355A82]"
                 >
                   <Plus className="h-3 w-3" />
                   Add Tournament

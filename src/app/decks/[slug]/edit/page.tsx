@@ -118,21 +118,7 @@ export default async function EditDeckPage({
 
           <Link
             href="/decks/new"
-            className="
-              mt-1
-              inline-flex
-              items-center
-              gap-1.5
-              rounded-lg
-              bg-blue-500
-              px-3
-              py-2
-              text-xs
-              font-black
-              text-white
-              transition-colors
-              hover:bg-blue-400
-            "
+            className="mt-1 inline-flex items-center gap-1.5 rounded border border-sky-300/25 bg-gradient-to-b from-[#3B628C] to-[#2D4D70] px-3 py-2 text-xs font-black uppercase tracking-[0.1em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-all duration-150 hover:-translate-y-0.5 hover:border-sky-300/45 hover:from-[#4773A3] hover:to-[#355A82]"
           >
             <Plus className="h-3.5 w-3.5" />
             Create New Deck

@@ -14,6 +14,11 @@ import {
   Trash2,
 } from "lucide-react";
 
+import {
+  BTN_DLM_DANGER,
+  BTN_DLM_SECONDARY,
+} from "@/lib/buttonStyles";
+
 interface TournamentActionsProps {
   tournamentId: string;
 
@@ -109,25 +114,7 @@ export default function TournamentActions({
       <div className="flex items-center gap-1.5">
         <Link
           href={`/tournaments/${slug}/edit`}
-          className="
-            inline-flex
-            h-7
-            items-center
-            gap-1
-            rounded-md
-            border
-            border-slate-700/70
-            bg-[#0B132B]
-            px-2
-            text-[8px]
-            font-black
-            uppercase
-            tracking-[0.12em]
-            text-slate-300
-            transition-colors
-            hover:border-blue-400/60
-            hover:text-white
-          "
+          className={`inline-flex h-7 items-center gap-1 px-2 text-[8px] font-black uppercase tracking-[0.12em] ${BTN_DLM_SECONDARY}`}
         >
           <Pencil className="h-3 w-3" />
           Edit
@@ -139,27 +126,7 @@ export default function TournamentActions({
             void handleDelete();
           }}
           disabled={deleting}
-          className="
-            inline-flex
-            h-7
-            items-center
-            gap-1
-            rounded-md
-            border
-            border-slate-700/70
-            bg-[#0B132B]
-            px-2
-            text-[8px]
-            font-black
-            uppercase
-            tracking-[0.12em]
-            text-slate-400
-            transition-colors
-            hover:border-red-500/60
-            hover:text-red-300
-            disabled:cursor-wait
-            disabled:opacity-60
-          "
+          className={`inline-flex h-7 items-center gap-1 px-2 text-[8px] font-black uppercase tracking-[0.12em] ${BTN_DLM_DANGER} disabled:cursor-wait disabled:opacity-60`}
         >
           {deleting ? (
             <Loader2 className="h-3 w-3 animate-spin" />
