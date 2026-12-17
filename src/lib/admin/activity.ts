@@ -96,7 +96,7 @@ export interface CommunityActivityDeck {
 }
 
 export interface CommunityActivityCommentTarget {
-  type: "deck" | "tournament";
+  type: "deck" | "tournament" | "news";
 
   label: string;
 
@@ -154,6 +154,10 @@ function commentTarget(
   tournament: {
     name: string;
     slug: string;
+  } | null,
+  news: {
+    title: string;
+    slug: string;
   } | null
 ): CommunityActivityCommentTarget | null {
   if (deck) {
@@ -173,6 +177,16 @@ function commentTarget(
       label: `Tournament · ${tournament.name}`,
 
       href: `/tournaments/${tournament.slug}`,
+    };
+  }
+
+  if (news) {
+    return {
+      type: "news",
+
+      label: `News · ${news.title}`,
+
+      href: `/news/${news.slug}`,
     };
   }
 
@@ -362,6 +376,13 @@ export async function getCommunityActivity(
             slug: true,
           },
         },
+
+        news: {
+          select: {
+            title: true,
+            slug: true,
+          },
+        },
       },
     }),
   ]);
@@ -451,7 +472,8 @@ export async function getCommunityActivity(
 
         target: commentTarget(
           comment.deck,
-          comment.tournament
+          comment.tournament,
+          comment.news
         ),
       })
     ),

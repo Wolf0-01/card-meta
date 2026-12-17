@@ -21,7 +21,7 @@ interface CommentRecord {
 }
 
 interface Props {
-  type: "deck" | "tournament";
+  type: "deck" | "tournament" | "news";
   targetId: string;
   currentUser: {
     id: string;

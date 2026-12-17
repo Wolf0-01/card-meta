@@ -369,6 +369,8 @@ model NewsArticle {
 
   updatedAt DateTime @updatedAt
 
+  comments Comment[]
+
   @@index([category])
   @@index([createdAt])
 }
@@ -548,8 +550,12 @@ model Comment {
   tournamentId String?
   tournament   Tournament? @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
 
+  newsId String?
+  news   NewsArticle? @relation(fields: [newsId], references: [id], onDelete: Cascade)
+
   createdAt DateTime @default(now())
 
   @@index([deckId, createdAt])
   @@index([tournamentId, createdAt])
+  @@index([newsId, createdAt])
 }

@@ -10,17 +10,55 @@ const AUTHOR_SELECT = {
   role: true,
 } as const;
 
+type CommentTargetType = "deck" | "tournament" | "news";
+
+function parseTargetType(value: unknown): CommentTargetType | null {
+  return value === "deck" ||
+    value === "tournament" ||
+    value === "news"
+    ? value
+    : null;
+}
+
+function targetWhere(
+  type: CommentTargetType,
+  targetId: string
+) {
+  switch (type) {
+    case "deck":
+      return { deckId: targetId };
+    case "tournament":
+      return { tournamentId: targetId };
+    case "news":
+      return { newsId: targetId };
+  }
+}
+
+function targetData(
+  type: CommentTargetType,
+  targetId: string
+) {
+  switch (type) {
+    case "deck":
+      return { deckId: targetId };
+    case "tournament":
+      return { tournamentId: targetId };
+    case "news":
+      return { newsId: targetId };
+  }
+}
+
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const type = searchParams.get("type");
+  const type = parseTargetType(searchParams.get("type"));
   const targetId = searchParams.get("targetId");
 
-  if (!targetId || (type !== "deck" && type !== "tournament")) {
+  if (!targetId || !type) {
     return NextResponse.json({ error: "Invalid parameters" }, { status: 400 });
   }
 
   const comments = await prisma.comment.findMany({
-    where: type === "deck" ? { deckId: targetId } : { tournamentId: targetId },
+    where: targetWhere(type, targetId),
     orderBy: { createdAt: "desc" },
     take: 60,
     include: { user: { select: AUTHOR_SELECT } },
@@ -36,11 +74,11 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
-  const type = body?.type;
+  const type = parseTargetType(body?.type);
   const targetId = typeof body?.targetId === "string" ? body.targetId : "";
   const content = typeof body?.content === "string" ? body.content.trim() : "";
 
-  if (!targetId || (type !== "deck" && type !== "tournament")) {
+  if (!targetId || !type) {
     return NextResponse.json({ error: "Invalid target" }, { status: 400 });
   }
 
@@ -55,7 +93,7 @@ export async function POST(req: Request) {
     data: {
       content,
       userId: user.id,
-      ...(type === "deck" ? { deckId: targetId } : { tournamentId: targetId }),
+      ...targetData(type, targetId),
     },
     include: { user: { select: AUTHOR_SELECT } },
   });

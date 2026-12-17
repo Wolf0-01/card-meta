@@ -16,6 +16,8 @@ import MultilineText from "@/components/cards/MultilineText";
 
 import SectionCardStrip from "@/components/cards/SectionCardStrip";
 
+import CommentsSection from "@/components/comments/CommentsSection";
+
 import NewsActions from "@/components/news/NewsActions";
 
 import { getCurrentUser } from "@/lib/auth/currentUser";
@@ -462,6 +464,20 @@ export default async function NewsArticlePage({
               </div>
             )}
           </article>
+
+          <CommentsSection
+            type="news"
+            targetId={article.id}
+            currentUser={
+              user
+                ? {
+                    id: user.id,
+                    username: user.username,
+                    role: user.role,
+                  }
+                : null
+            }
+          />
         </div>
       </div>
     </main>
