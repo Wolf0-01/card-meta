@@ -18,26 +18,15 @@ export const revalidate = 3600;
 
 const FALLBACK_BACKGROUND = "#070D1F";
 const BANNER_FETCH_TIMEOUT_MS = 2500;
-const MAX_BANNER_BYTES = 8 * 1024 * 1024;
+const MAX_BANNER_BYTES = 1024 * 1024;
 
 const MIME_BY_EXTENSION: Record<string, string> = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".png": "image/png",
-  ".webp": "image/webp",
 };
 
 const SUPPORTED_BANNER_MIME_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
-
-/**
- * `ImageResponse` (Satori) solo incrusta de forma fiable JPEG y PNG.
- * Cualquier otro formato (por ejemplo WebP) se normaliza a PNG.
- */
-const DIRECT_IMAGE_RESPONSE_MIME_TYPES = new Set([
   "image/jpeg",
   "image/png",
 ]);
@@ -306,66 +295,24 @@ function tournamentImageMarkup(
 }
 
 /**
- * Convierte cualquier imagen (especialmente WebP) a PNG mediante
- * `sharp`. Si `sharp` no está disponible o la conversión falla,
- * devuelve null para renderizar el diseño vectorial del torneo.
+ * Solo incrusta JPEG/PNG de hasta 1 MB; cualquier otro formato
+ * (como WebP) devuelve null para usar el diseño vectorial.
  */
-async function bufferToPngDataUrl(
-  buffer: Buffer
-): Promise<string | null> {
-  try {
-    const sharpModule = await import("sharp");
-    const sharp = sharpModule.default;
-
-    const pngBuffer = await sharp(buffer, {
-      failOn: "none",
-      limitInputPixels: 40_000_000,
-    })
-      .resize({
-        width: size.width,
-        withoutEnlargement: true,
-      })
-      .png()
-      .toBuffer();
-
-    if (
-      pngBuffer.byteLength === 0 ||
-      pngBuffer.byteLength > MAX_BANNER_BYTES
-    ) {
-      return null;
-    }
-
-    return `data:image/png;base64,${pngBuffer.toString(
-      "base64"
-    )}`;
-  } catch (error) {
-    console.error(
-      "TOURNAMENT OG BANNER CONVERT ERROR:",
-      error
-    );
-
-    return null;
-  }
-}
-
-async function bannerDataUrlFromBuffer(
+function bannerDataUrlFromBuffer(
   buffer: Buffer,
   mimeType: string
-): Promise<string | null> {
+): string | null {
   if (
     buffer.byteLength === 0 ||
-    buffer.byteLength > MAX_BANNER_BYTES
+    buffer.byteLength > MAX_BANNER_BYTES ||
+    !SUPPORTED_BANNER_MIME_TYPES.has(mimeType)
   ) {
     return null;
   }
 
-  if (DIRECT_IMAGE_RESPONSE_MIME_TYPES.has(mimeType)) {
-    return `data:${mimeType};base64,${buffer.toString(
-      "base64"
-    )}`;
-  }
-
-  return bufferToPngDataUrl(buffer);
+  return `data:${mimeType};base64,${buffer.toString(
+    "base64"
+  )}`;
 }
 
 function decodeBase64ImageDataUrl(
@@ -380,9 +327,15 @@ function decodeBase64ImageDataUrl(
     return null;
   }
 
+  const mimeType = match[1].toLowerCase();
+
+  if (!SUPPORTED_BANNER_MIME_TYPES.has(mimeType)) {
+    return null;
+  }
+
   try {
     return {
-      mimeType: match[1].toLowerCase(),
+      mimeType,
       buffer: Buffer.from(match[2], "base64"),
     };
   } catch {
@@ -491,10 +444,7 @@ async function localBannerDataUrl(
   try {
     const file = await readFile(filePath);
 
-    return await bannerDataUrlFromBuffer(
-      file,
-      mimeType
-    );
+    return bannerDataUrlFromBuffer(file, mimeType);
   } catch {
     return null;
   }
@@ -552,10 +502,7 @@ async function remoteBannerDataUrl(
       await response.arrayBuffer()
     );
 
-    return await bannerDataUrlFromBuffer(
-      buffer,
-      mimeType
-    );
+    return bannerDataUrlFromBuffer(buffer, mimeType);
   } catch {
     return null;
   }
@@ -574,17 +521,20 @@ async function resolveBannerDataUrl(
     return null;
   }
 
+  // Los banners WebP no son compatibles con ImageResponse: se omite
+  // el fondo sin leer ni descargar el archivo.
+  if (
+    value.toLowerCase().includes(".webp") ||
+    /^data:image\/webp/i.test(value)
+  ) {
+    return null;
+  }
+
   if (value.startsWith("data:image/")) {
     const decoded = decodeBase64ImageDataUrl(value);
 
     if (!decoded) {
       return null;
-    }
-
-    if (
-      !SUPPORTED_BANNER_MIME_TYPES.has(decoded.mimeType)
-    ) {
-      return bufferToPngDataUrl(decoded.buffer);
     }
 
     return bannerDataUrlFromBuffer(
