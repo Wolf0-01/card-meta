@@ -18,6 +18,8 @@ import SectionCardStrip from "@/components/cards/SectionCardStrip";
 
 import CommentsSection from "@/components/comments/CommentsSection";
 
+import BanlistFullChangesSummary from "@/components/news/BanlistFullChangesSummary";
+
 import NewsActions from "@/components/news/NewsActions";
 
 import { getCurrentUser } from "@/lib/auth/currentUser";
@@ -71,6 +73,9 @@ export default async function NewsArticlePage({
 
   const user = await getCurrentUser();
 
+  const isBanlistArticle =
+    article.category.toUpperCase() === "BANLIST";
+
   return (
     <main
       className="
@@ -87,7 +92,7 @@ export default async function NewsArticlePage({
         className="
           mx-auto
           w-full
-          max-w-6xl
+          max-w-4xl
           space-y-4
         "
       >
@@ -464,6 +469,12 @@ export default async function NewsArticlePage({
               </div>
             )}
           </article>
+
+          {isBanlistArticle && (
+            <BanlistFullChangesSummary
+              sections={article.sections}
+            />
+          )}
 
           <CommentsSection
             type="news"
