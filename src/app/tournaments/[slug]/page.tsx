@@ -64,9 +64,23 @@ export async function generateMetadata({
     process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "") ||
     "https://card-meta.vercel.app";
 
-  const imageUrl = `${baseUrl}/tournaments/${encodeURIComponent(
-    slug
-  )}/opengraph-image`;
+  const banner = tournament.bannerUrl?.trim();
+
+  let imageUrl: string;
+
+  if (banner) {
+    if (/^https?:\/\//i.test(banner)) {
+      imageUrl = banner;
+    } else if (banner.startsWith("/")) {
+      imageUrl = `${baseUrl}${banner}`;
+    } else {
+      imageUrl = `${baseUrl}/${banner}`;
+    }
+  } else {
+    imageUrl = `${baseUrl}/tournaments/${encodeURIComponent(
+      slug
+    )}/opengraph-image`;
+  }
 
   return {
     title,
@@ -81,9 +95,8 @@ export async function generateMetadata({
           url: imageUrl,
           width: 1200,
           height: 630,
-          alt: `${tournament.name} banner`,
+          alt: tournament.name,
         },
-        
       ],
     },
     twitter: {

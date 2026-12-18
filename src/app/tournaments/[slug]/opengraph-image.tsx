@@ -79,6 +79,17 @@ function fallbackImage() {
   );
 }
 
+async function pngResponseFrom(
+  image: ImageResponse
+): Promise<Response> {
+  const buf = await image.arrayBuffer();
+
+  return new Response(buf, {
+    status: 200,
+    headers: { "Content-Type": "image/png" },
+  });
+}
+
 function formatBadgeLabel(format: string) {
   const normalized = format.trim().toUpperCase();
 
@@ -571,7 +582,7 @@ export default async function TournamentOgImage({
     ).catch(() => null);
 
     if (!tournament) {
-      return fallbackImage();
+      return pngResponseFrom(fallbackImage());
     }
 
     const bannerDataUrl = await resolveBannerDataUrl(
@@ -583,13 +594,22 @@ export default async function TournamentOgImage({
       bannerDataUrl
     );
 
-    return new ImageResponse(markup, size);
+    return pngResponseFrom(new ImageResponse(markup, size));
   } catch (error) {
     console.error(
       "TOURNAMENT OG IMAGE ERROR:",
       error
     );
 
-    return fallbackImage();
+    try {
+      return await pngResponseFrom(fallbackImage());
+    } catch (fallbackError) {
+      console.error(
+        "TOURNAMENT OG FALLBACK ERROR:",
+        fallbackError
+      );
+
+      return pngResponseFrom(fallbackImage());
+    }
   }
 }
