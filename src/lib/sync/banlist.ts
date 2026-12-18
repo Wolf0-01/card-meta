@@ -70,6 +70,112 @@ interface DlmBanlistCard {
   name?: unknown;
 
   konamiID?: unknown;
+
+  rush?: boolean;
+}
+
+export interface BanlistIndex {
+  speedByKonamiId: Map<string, BanlistStatus>;
+
+  speedByName: Map<string, BanlistStatus>;
+
+  rushByKonamiId: Map<string, BanlistStatus>;
+
+  rushByName: Map<string, BanlistStatus>;
+}
+
+function createBanlistIndex(): BanlistIndex {
+  return {
+    speedByKonamiId: new Map(),
+
+    speedByName: new Map(),
+
+    rushByKonamiId: new Map(),
+
+    rushByName: new Map(),
+  };
+}
+
+function keepHigherPriority(
+  current: BanlistStatus | undefined,
+  next: BanlistStatus
+): BanlistStatus {
+  if (!current) {
+    return next;
+  }
+
+  return STATUS_PRIORITY[next] >
+    STATUS_PRIORITY[current]
+    ? next
+    : current;
+}
+
+function addToMap(
+  map: Map<string, BanlistStatus>,
+  key: string,
+  status: BanlistStatus
+) {
+  map.set(key, keepHigherPriority(map.get(key), status));
+}
+
+export function addBanlistRow(
+  index: BanlistIndex,
+  row: DlmBanlistCard,
+  status: BanlistStatus
+) {
+  const isRush = Boolean(row.rush);
+
+  const byKonamiId = isRush
+    ? index.rushByKonamiId
+    : index.speedByKonamiId;
+
+  const byName = isRush
+    ? index.rushByName
+    : index.speedByName;
+
+  const konamiId = getKonamiId(row.konamiID);
+
+  if (konamiId) {
+    addToMap(byKonamiId, konamiId, status);
+  }
+
+  const name =
+    typeof row.name === "string"
+      ? row.name
+      : "";
+
+  const normalized = normalizeName(name);
+
+  if (normalized) {
+    addToMap(byName, normalized, status);
+  }
+}
+
+export function resolveBanlistStatus(
+  index: BanlistIndex,
+  card: {
+    format: string;
+    name: string;
+    ygoproId: number | null;
+  }
+): BanlistStatus | null {
+  const isRush = card.format === "rush";
+
+  const byKonamiId = isRush
+    ? index.rushByKonamiId
+    : index.speedByKonamiId;
+
+  const byName = isRush
+    ? index.rushByName
+    : index.speedByName;
+
+  return (
+    (card.ygoproId !== null
+      ? byKonamiId.get(String(card.ygoproId))
+      : undefined) ??
+    byName.get(normalizeName(card.name)) ??
+    null
+  );
 }
 
 function normalizeName(value: string): string {
@@ -179,27 +285,8 @@ async function fetchPage(
   return payload as DlmBanlistCard[];
 }
 
-function keepHigherPriority(
-  current: BanlistStatus | undefined,
-  next: BanlistStatus
-): BanlistStatus {
-  if (!current) {
-    return next;
-  }
-
-  return STATUS_PRIORITY[next] >
-    STATUS_PRIORITY[current]
-    ? next
-    : current;
-}
-
 async function loadBanlist(log: SyncLog) {
-  const byKonamiId = new Map<
-    string,
-    BanlistStatus
-  >();
-
-  const byName = new Map<string, BanlistStatus>();
+  const index = createBanlistIndex();
 
   const totals: Record<BanlistStatus, number> = {
     forbidden: 0,
@@ -229,36 +316,7 @@ async function loadBanlist(log: SyncLog) {
       fetched += rows.length;
 
       for (const row of rows) {
-        const konamiId = getKonamiId(
-          row.konamiID
-        );
-
-        if (konamiId) {
-          byKonamiId.set(
-            konamiId,
-            keepHigherPriority(
-              byKonamiId.get(konamiId),
-              status
-            )
-          );
-        }
-
-        const name =
-          typeof row.name === "string"
-            ? row.name
-            : "";
-
-        const normalized = normalizeName(name);
-
-        if (normalized) {
-          byName.set(
-            normalized,
-            keepHigherPriority(
-              byName.get(normalized),
-              status
-            )
-          );
-        }
+        addBanlistRow(index, row, status);
       }
 
       if (rows.length < PAGE_SIZE) {
@@ -272,8 +330,7 @@ async function loadBanlist(log: SyncLog) {
   }
 
   return {
-    byKonamiId,
-    byName,
+    index,
     totals,
   };
 }
@@ -287,11 +344,8 @@ export async function syncBanlist(
 
   log("🃏 Sincronizando banlist de Duel Links…");
 
-  const {
-    byKonamiId,
-    byName,
-    totals,
-  } = await loadBanlist(log);
+  const { index, totals } =
+    await loadBanlist(log);
 
   const cards = await prisma.card.findMany({
     select: {
@@ -314,20 +368,10 @@ export async function syncBanlist(
   }[] = [];
 
   for (const card of cards) {
-    /*
-     * Rush Duel no usa esta banlist. Se limpia cualquier
-     * valor heredado para no mostrar iconos incorrectos.
-     */
-    const desired =
-      card.format === "rush"
-        ? null
-        : (card.ygoproId !== null
-            ? byKonamiId.get(
-                String(card.ygoproId)
-              )
-            : undefined) ??
-          byName.get(normalizeName(card.name)) ??
-          null;
+    const desired = resolveBanlistStatus(
+      index,
+      card
+    );
 
     const current = normalizeBanlistStatus(
       card.banlistStatus
@@ -346,10 +390,16 @@ export async function syncBanlist(
 
   log(`📚 Cartas locales: ${cards.length}`);
 
+  const matchesByKonamiId =
+    index.speedByKonamiId.size +
+    index.rushByKonamiId.size;
+
+  const matchesByName =
+    index.speedByName.size +
+    index.rushByName.size;
+
   log(
-    `🎯 Coincidencias en la API: ${
-      byKonamiId.size
-    } por Konami ID, ${byName.size} por nombre`
+    `🎯 Coincidencias en la API: ${matchesByKonamiId} por Konami ID (Speed ${index.speedByKonamiId.size} · Rush ${index.rushByKonamiId.size}), ${matchesByName} por nombre (Speed ${index.speedByName.size} · Rush ${index.rushByName.size})`
   );
 
   log(
@@ -359,9 +409,9 @@ export async function syncBanlist(
   const result: SyncBanlistResult = {
     cards: cards.length,
 
-    matchesByKonamiId: byKonamiId.size,
+    matchesByKonamiId,
 
-    matchesByName: byName.size,
+    matchesByName,
 
     updates: updates.length,
 

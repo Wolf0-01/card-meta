@@ -1,6 +1,9 @@
 import { Prisma } from "@prisma/client";
 
-import { normalizeBanlistStatus } from "../banlist";
+import {
+  normalizeBanlistStatus,
+  type BanlistStatus,
+} from "../banlist";
 
 import {
   slugifyCardName,
@@ -800,7 +803,17 @@ function scoreCard(card: DlmCard): number {
   return score;
 }
 
-function selectRepresentatives(
+const BANLIST_STATUS_PRIORITY: Record<
+  BanlistStatus,
+  number
+> = {
+  forbidden: 4,
+  limited1: 3,
+  limited2: 2,
+  limited3: 1,
+};
+
+export function selectRepresentatives(
   cards: DlmCard[]
 ): NormalizedCard[] {
   const byName = new Map<
@@ -811,6 +824,11 @@ function selectRepresentatives(
   const releaseByKey = new Map<
     string,
     number
+  >();
+
+  const banlistByKey = new Map<
+    string,
+    BanlistStatus
   >();
 
   for (const card of cards) {
@@ -824,6 +842,25 @@ function selectRepresentatives(
 
     if (!key) {
       continue;
+    }
+
+    const banlistStatus = normalizeBanlistStatus(
+      card.banStatus
+    );
+
+    if (banlistStatus) {
+      const currentBanlistStatus =
+        banlistByKey.get(key);
+
+      if (
+        !currentBanlistStatus ||
+        BANLIST_STATUS_PRIORITY[banlistStatus] >
+          BANLIST_STATUS_PRIORITY[
+            currentBanlistStatus
+          ]
+      ) {
+        banlistByKey.set(key, banlistStatus);
+      }
     }
 
     const release = getReleaseTime(
@@ -858,6 +895,21 @@ function selectRepresentatives(
 
       if (!normalized) {
         return [];
+      }
+
+      /*
+       * La fila representativa puede no traer banStatus aunque
+       * una de sus variantes alternateArt sí lo tenga. En ese
+       * caso se propaga la limitación de la variante.
+       */
+      if (!normalized.banlistStatus) {
+        const fallbackBanlistStatus =
+          banlistByKey.get(key);
+
+        if (fallbackBanlistStatus) {
+          normalized.banlistStatus =
+            fallbackBanlistStatus;
+        }
       }
 
       /*
