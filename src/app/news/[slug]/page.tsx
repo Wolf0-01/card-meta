@@ -51,10 +51,74 @@ export async function generateMetadata({
     };
   }
 
-  return {
-    title: `${article.title} | Card Meta`,
+  const title = `${article.title} | Card Meta`;
 
-    description: article.summary,
+  const description = article.summary;
+
+  const baseUrl =
+    process.env.NEXT_PUBLIC_APP_URL?.trim().replace(
+      /\/+$/,
+      ""
+    ) || "https://card-meta.vercel.app";
+
+  const banner = article.bannerUrl?.trim();
+
+  if (!banner) {
+    return {
+      title,
+      description,
+      openGraph: {
+        siteName: "Card Meta",
+        title,
+        description,
+        type: "article",
+        images: [
+          {
+            url: "/logo.png",
+            width: 512,
+            height: 512,
+            alt: article.title,
+          },
+        ],
+      },
+      twitter: {
+        card: "summary",
+        title,
+        description,
+        images: ["/logo.png"],
+      },
+    };
+  }
+
+  const imageUrl = /^https?:\/\//i.test(banner)
+    ? banner
+    : banner.startsWith("/")
+      ? `${baseUrl}${banner}`
+      : `${baseUrl}/${banner}`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      siteName: "Card Meta",
+      title,
+      description,
+      type: "article",
+      images: [
+        {
+          url: imageUrl,
+          width: 1200,
+          height: 630,
+          alt: article.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [imageUrl],
+    },
   };
 }
 
