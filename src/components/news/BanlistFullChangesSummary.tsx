@@ -5,7 +5,11 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
+import BanlistBadge from "@/components/cards/BanlistBadge";
+
 import RarityBadge from "@/components/cards/RarityBadge";
+
+import type { BanlistStatus } from "@/lib/banlist";
 
 import type { CardPreviewData } from "@/types/CardPreviewData";
 
@@ -33,9 +37,7 @@ interface BanlistBandDefinition {
 
   title: string;
 
-  iconSrc: string | null;
-
-  fallback: string;
+  status: BanlistStatus | null;
 }
 
 interface BanlistBandGroup {
@@ -54,32 +56,27 @@ const BANDS: BanlistBandDefinition[] = [
   {
     key: "forbidden",
     title: "Forbidden",
-    iconSrc: "/icons/forbidden.png",
-    fallback: "0",
+    status: "forbidden",
   },
   {
     key: "limited1",
     title: "Limit 1",
-    iconSrc: "/icons/limited1.png",
-    fallback: "1",
+    status: "limited1",
   },
   {
     key: "limited2",
     title: "Limit 2",
-    iconSrc: "/icons/limited2.png",
-    fallback: "2",
+    status: "limited2",
   },
   {
     key: "limited3",
     title: "Limit 3",
-    iconSrc: "/icons/limited3.png",
-    fallback: "3",
+    status: "limited3",
   },
   {
     key: "unlimited",
     title: "Unlimited",
-    iconSrc: null,
-    fallback: "",
+    status: null,
   },
 ];
 
@@ -208,18 +205,14 @@ interface BanlistSummaryCardProps {
 }
 
 /**
- * Miniatura compacta con el icono de la banda en la esquina
- * superior izquierda y la rareza arriba a la derecha. Si el
- * icono oficial no está disponible se usa un badge numérico.
+ * Miniatura compacta con el icono oficial de banlist en la
+ * esquina superior izquierda y la rareza arriba a la derecha.
  */
 function BanlistSummaryCard({
   card,
   band,
 }: BanlistSummaryCardProps) {
   const [imageFailed, setImageFailed] =
-    useState(false);
-
-  const [iconFailed, setIconFailed] =
     useState(false);
 
   const imageSrc =
@@ -291,50 +284,12 @@ function BanlistSummaryCard({
           "
         />
 
-        {band.iconSrc && (
-          <span className="pointer-events-none absolute left-1 top-1 z-20 flex">
-            {iconFailed ? (
-              <span
-                role="img"
-                aria-label={band.title}
-                title={band.title}
-                className="
-                  inline-flex
-                  h-5
-                  w-5
-                  shrink-0
-                  items-center
-                  justify-center
-                  rounded-full
-                  border-2
-                  border-red-500
-                  bg-red-600
-                  text-[9px]
-                  font-black
-                  leading-none
-                  text-white
-                  shadow-[0_2px_8px_rgba(0,0,0,0.65)]
-                "
-              >
-                {band.fallback}
-              </span>
-            ) : (
-              <Image
-                src={band.iconSrc}
-                alt={band.title}
-                width={20}
-                height={20}
-                unoptimized
-                draggable={false}
-                onError={() => setIconFailed(true)}
-                className="
-                  h-5
-                  w-5
-                  object-contain
-                  drop-shadow-[0_2px_6px_rgba(0,0,0,0.7)]
-                "
-              />
-            )}
+        {band.status && (
+          <span className="pointer-events-none absolute left-0.5 top-0.5 z-20 flex">
+            <BanlistBadge
+              status={band.status}
+              size="sm"
+            />
           </span>
         )}
       </div>
