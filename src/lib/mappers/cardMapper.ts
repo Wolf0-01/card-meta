@@ -150,6 +150,8 @@ export function mapPrismaCardPreview(
 
     format: normalizeDuelFormat(card.format),
 
+    isReleased: card.isReleased ?? true,
+
     banlistStatus: normalizeBanlistStatus(
       card.banlistStatus
     ),

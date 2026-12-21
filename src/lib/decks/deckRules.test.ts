@@ -560,6 +560,52 @@ describe("validateDeckCards", () => {
   });
 });
 
+describe("cartas no lanzadas", () => {
+  it("permite guardar un borrador privado con cartas no lanzadas", () => {
+    const cards = normalizedCards("main", 20);
+
+    cards[0] = { ...cards[0], isReleased: false };
+
+    const counts = validateDeckCards(cards, false);
+
+    assert.equal(counts.main, 20);
+  });
+
+  it("bloquea publicar un mazo con cartas no lanzadas", () => {
+    const cards = normalizedCards("main", 20);
+
+    cards[0] = { ...cards[0], isReleased: false };
+
+    expectDeckError(
+      () => validateDeckCards(cards, true),
+      "not been released"
+    );
+  });
+
+  it("permite guardar el borrador pero no publicarlo", () => {
+    const cards: DraftCard[] = draftCards("main", 20).map(
+      (item, index) =>
+        index === 0
+          ? {
+              ...item,
+              card: { ...item.card, isReleased: false },
+            }
+          : item
+    );
+
+    const result = validateDraft(cards);
+
+    assert.equal(result.canSave, true);
+    assert.equal(result.canPublish, false);
+    assert.equal(result.issues.length, 0);
+    assert.ok(
+      result.publishIssues.some((issue) =>
+        issue.message.includes("not been released")
+      )
+    );
+  });
+});
+
 describe("banlist compartida por grupo", () => {
   it("suma las copias Limited 1 de Main y Extra", () => {
     const result = validateDraft([

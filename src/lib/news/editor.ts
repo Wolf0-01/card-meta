@@ -13,6 +13,8 @@ export interface NewsEditorSection {
 
   bullets: string[];
 
+  images?: string[];
+
   cards: NewsEditorCard[];
 }
 

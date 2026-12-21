@@ -35,6 +35,9 @@ race: string | null;
 
 rarity: string | null;
 
+/** `false` para cartas anunciadas que aún no se lanzan. */
+isReleased?: boolean;
+
 /** Estado en la banlist de Duel Links, si está limitada. */
 banlistStatus?: BanlistStatus | null;
 

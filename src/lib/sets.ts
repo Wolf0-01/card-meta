@@ -28,7 +28,7 @@ export interface CardSetSummary {
 }
 
 export interface CardSetGroup {
-  rarity: CardRarity;
+  rarity: CardRarity | null;
 
   cards: CardPreviewData[];
 }
@@ -382,14 +382,14 @@ export function groupCardsByRarity(
   cards: CardPreviewData[]
 ): CardSetGroup[] {
   const groups = new Map<
-    CardRarity,
+    CardRarity | null,
     CardPreviewData[]
   >();
 
   for (const card of cards) {
-    const rarity = normalizeRarity(
-      card.rarity
-    );
+    const rarity = card.rarity?.trim()
+      ? normalizeRarity(card.rarity)
+      : null;
 
     const current = groups.get(rarity);
 
@@ -402,11 +402,16 @@ export function groupCardsByRarity(
     groups.set(rarity, [card]);
   }
 
-  return RARITY_ORDER.filter((rarity) =>
-    groups.has(rarity)
-  ).map((rarity) => ({
-    rarity,
+  const ordered: (CardRarity | null)[] = [
+    ...RARITY_ORDER,
+    null,
+  ];
 
-    cards: groups.get(rarity) ?? [],
-  }));
+  return ordered
+    .filter((rarity) => groups.has(rarity))
+    .map((rarity) => ({
+      rarity,
+
+      cards: groups.get(rarity) ?? [],
+    }));
 }

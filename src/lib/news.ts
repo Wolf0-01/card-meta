@@ -33,6 +33,8 @@ export interface NewsSection {
   bullets?: string[];
 
   featuredCardNames?: string[];
+
+  images?: string[];
 }
 
 export interface NewsSectionDetail
@@ -165,6 +167,10 @@ function parseSection(
     record.featuredCardNames
   );
 
+  const images = asStringArray(record.images).map(
+    (image) => image.trim()
+  );
+
   return {
     heading,
 
@@ -177,6 +183,8 @@ function parseSection(
     ...(featuredCardNames.length > 0
       ? { featuredCardNames }
       : {}),
+
+    ...(images.length > 0 ? { images } : {}),
   };
 }
 

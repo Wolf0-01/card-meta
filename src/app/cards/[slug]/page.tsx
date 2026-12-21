@@ -491,7 +491,7 @@ export default async function CardDetailPage({
                 </div>
 
                 <RarityBadge
-                  rarity={rarity}
+                  rarity={card.rarity}
                   size="lg"
                   className="absolute -top-3 right-0 z-20"
                 />

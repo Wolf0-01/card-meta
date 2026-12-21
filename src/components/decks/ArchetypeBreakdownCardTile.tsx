@@ -250,7 +250,7 @@ export default function ArchetypeBreakdownCardTile({
       </span>
 
       <RarityBadge
-        rarity={rarity}
+        rarity={card.rarity}
         size="xs"
         className="absolute -top-2 right-0 z-10"
       />

@@ -235,6 +235,30 @@ export default function MiniCardTile({
           </span>
         )}
 
+        {card.isReleased === false && (
+          <span
+            className="
+              pointer-events-none
+              absolute
+              bottom-1
+              left-1
+              rounded
+              bg-amber-400/95
+              px-1
+              py-0.5
+              text-[7px]
+              font-black
+              uppercase
+              leading-none
+              tracking-[0.08em]
+              text-slate-950
+              shadow
+            "
+          >
+            UNRELEASED
+          </span>
+        )}
+
         {!isDeck && (
           <span
             className="

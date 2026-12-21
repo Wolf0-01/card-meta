@@ -55,6 +55,10 @@ export default function RarityBadge({
   size = "sm",
   className = "",
 }: RarityBadgeProps) {
+  if (!rarity?.trim()) {
+    return null;
+  }
+
   const normalized = normalizeRarity(rarity);
 
   return (

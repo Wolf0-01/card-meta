@@ -171,6 +171,10 @@ export default function DeckBuilderWorkspace({
 
   const cleanName = draft.name.trim();
 
+  const hasUnreleasedCards = draft.cards.some(
+    (card) => card.card.isReleased === false
+  );
+
   const isSaving = savingMode !== null;
 
   /*
@@ -206,6 +210,13 @@ export default function DeckBuilderWorkspace({
         text: draft.validation.issues[0]
           .message,
         className: "text-red-300",
+      };
+    }
+
+    if (hasUnreleasedCards) {
+      return {
+        text: "Unreleased cards cannot be used in published decks. Remove them to publish or save as a private draft.",
+        className: "text-amber-300",
       };
     }
 

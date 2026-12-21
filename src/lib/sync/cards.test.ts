@@ -129,3 +129,111 @@ describe("selectRepresentatives y banlistStatus", () => {
     );
   });
 });
+
+describe("selectRepresentatives y cartas anunciadas", () => {
+  it("importa una carta anunciada sin rareza como no lanzada", () => {
+    const [representative] =
+      selectRepresentatives([
+        {
+          _id: "announced-1",
+          name: "Indigo-Eyes Silver Dragon",
+          konamiID: "16699558",
+          type: "Monster",
+          monsterType: ["Xyz", "Effect"],
+          obtain: [],
+          alternateArt: false,
+        },
+      ]);
+
+    assert.equal(
+      representative?.name,
+      "Indigo-Eyes Silver Dragon"
+    );
+    assert.equal(representative?.isReleased, false);
+    assert.equal(representative?.rarity, null);
+  });
+
+  it("prefiere la fila lanzada sobre una fila base anunciada", () => {
+    const [representative] =
+      selectRepresentatives([
+        {
+          _id: "announced-base",
+          name: "Sky Striker Ace = Zero",
+          konamiID: "76072561",
+          type: "Monster",
+          monsterType: ["Link", "Effect"],
+          description: "Announced row",
+          obtain: [],
+          alternateArt: false,
+        },
+        {
+          _id: "released-row",
+          name: "Sky Striker Ace = Zero",
+          konamiID: "76072561",
+          type: "Monster",
+          monsterType: ["Link", "Effect"],
+          description: "Released row",
+          rarity: "UR",
+          obtain: [],
+          release: "2025-11-07T08:01:00.000Z",
+          alternateArt: false,
+        },
+      ]);
+
+    assert.equal(representative?.dlmId, "released-row");
+    assert.equal(representative?.isReleased, true);
+    assert.equal(representative?.rarity, "UR");
+    assert.equal(
+      representative?.releasedAt?.toISOString(),
+      "2025-11-07T08:01:00.000Z"
+    );
+  });
+
+  it("propaga la rareza de una variante lanzada si falta en la representativa", () => {
+    const [representative] =
+      selectRepresentatives([
+        {
+          _id: "released-base",
+          name: "Dragon Master Magia",
+          konamiID: "12381100",
+          type: "Monster",
+          monsterType: ["Fusion", "Effect"],
+          release: "2025-01-01T00:00:00.000Z",
+          obtain: [],
+          alternateArt: false,
+        },
+        {
+          _id: "released-alt",
+          name: "Dragon Master Magia",
+          konamiID: "12381100",
+          type: "Monster",
+          monsterType: ["Fusion", "Effect"],
+          rarity: "UR",
+          alternateArt: true,
+        },
+      ]);
+
+    assert.equal(representative?.dlmId, "released-base");
+    assert.equal(representative?.isReleased, true);
+    assert.equal(representative?.rarity, "UR");
+  });
+
+  it("trata las filas Rush como lanzadas aunque no traigan rareza", () => {
+    const [representative] =
+      selectRepresentatives([
+        {
+          _id: "rush-1",
+          name: "Dragon Master Magia",
+          konamiID: "12381100",
+          type: "Monster",
+          monsterType: ["Fusion", "Effect"],
+          rush: true,
+          obtain: [],
+          alternateArt: false,
+        },
+      ]);
+
+    assert.equal(representative?.isReleased, true);
+    assert.equal(representative?.rarity, null);
+  });
+});

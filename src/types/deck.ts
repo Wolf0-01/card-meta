@@ -25,6 +25,7 @@ Card,
 | "attack"
 | "defense"
 | "rarity"
+| "isReleased"
 | "banlistStatus"
 | "frameType"
 | "scale"

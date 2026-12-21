@@ -18,27 +18,42 @@ const newsCardNameSchema = z
   .min(1, "The card name cannot be empty")
   .max(160, "The card name is too long");
 
+function isNewsImageUrl(value: string): boolean {
+  if (value.startsWith("/")) {
+    return true;
+  }
+
+  try {
+    const url = new URL(value);
+
+    return (
+      url.protocol === "http:" ||
+      url.protocol === "https:"
+    );
+  } catch {
+    return false;
+  }
+}
+
 const newsCoverUrlSchema = z
   .string()
   .trim()
   .min(1, "The cover image is required")
   .max(600, "The cover URL is too long")
-  .refine((value) => {
-    if (value.startsWith("/")) {
-      return true;
-    }
+  .refine(
+    isNewsImageUrl,
+    "The cover must be a valid URL or a local path"
+  );
 
-    try {
-      const url = new URL(value);
-
-      return (
-        url.protocol === "http:" ||
-        url.protocol === "https:"
-      );
-    } catch {
-      return false;
-    }
-  }, "The cover must be a valid URL or a local path");
+const newsSectionImageSchema = z
+  .string()
+  .trim()
+  .min(1, "Image URLs cannot be empty")
+  .max(600, "An image URL is too long")
+  .refine(
+    isNewsImageUrl,
+    "Each image must be a valid URL or a local path"
+  );
 
 export const newsSectionSchema = z.object({
   heading: z
@@ -92,6 +107,14 @@ export const newsSectionSchema = z.object({
     .max(
       30,
       "A section cannot have more than 30 featured cards"
+    )
+    .optional(),
+
+  images: z
+    .array(newsSectionImageSchema)
+    .max(
+      20,
+      "A section cannot have more than 20 images"
     )
     .optional(),
 });

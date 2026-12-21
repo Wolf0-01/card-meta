@@ -222,6 +222,9 @@ export interface NormalizedDeckCard {
 
   /** Estado de banlist resuelto desde la base de datos. */
   banlistStatus?: BanlistStatus | null;
+
+  /** `false` para cartas anunciadas que aún no se lanzan. */
+  isReleased?: boolean;
 }
 
 export interface DeckCounts {
@@ -361,6 +364,11 @@ export function validateDeckCards(
     string | null
   >();
 
+  const releasedByCard = new Map<
+    string,
+    boolean
+  >();
+
   const idByCard = new Map<
     string,
     number
@@ -393,6 +401,13 @@ export function validateDeckCards(
       );
     }
 
+    if (!releasedByCard.has(key)) {
+      releasedByCard.set(
+        key,
+        card.isReleased !== false
+      );
+    }
+
     if (!idByCard.has(key)) {
       idByCard.set(key, card.cardId);
     }
@@ -411,6 +426,17 @@ export function validateDeckCards(
     const label = name
       ? `"${name}"`
       : `#${idByCard.get(key)}`;
+
+    if (
+      isPublic &&
+      releasedByCard.get(key) === false
+    ) {
+      issues.push({
+        path: "cards",
+
+        message: `The card ${label} has not been released in Duel Links yet and cannot be used in published decks`,
+      });
+    }
 
     const maxCopies = noLimits
       ? DECK_RULES.maxCopies

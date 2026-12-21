@@ -599,6 +599,11 @@ export function validateDraft(
     BanlistStatus | null
   >();
 
+  const releasedByCard = new Map<
+    string,
+    boolean
+  >();
+
   const cardIdByKey = new Map<
     string,
     number
@@ -631,6 +636,13 @@ export function validateDraft(
       );
     }
 
+    if (!releasedByCard.has(key)) {
+      releasedByCard.set(
+        key,
+        card.card.isReleased !== false
+      );
+    }
+
     if (!cardIdByKey.has(key)) {
       cardIdByKey.set(key, card.id);
     }
@@ -645,6 +657,8 @@ export function validateDraft(
     }
   }
 
+  const unreleasedIssues: DraftIssue[] = [];
+
   for (const [
     key,
     copies,
@@ -657,6 +671,14 @@ export function validateDraft(
     const label = name
       ? `"${name}"`
       : `#${cardIdByKey.get(key)}`;
+
+    if (releasedByCard.get(key) === false) {
+      unreleasedIssues.push({
+        path: "cards",
+
+        message: `The card ${label} has not been released in Duel Links yet and cannot be used in published decks`,
+      });
+    }
 
     const maxCopies = noLimits
       ? DECK_RULES.maxCopies
@@ -747,7 +769,10 @@ export function validateDraft(
     });
   }
 
-  const publishIssues = [...issues];
+  const publishIssues = [
+    ...issues,
+    ...unreleasedIssues,
+  ];
 
   if (stats.main < DECK_RULES.mainMin) {
     publishIssues.push({
@@ -766,6 +791,7 @@ export function validateDraft(
 
     canPublish:
       issues.length === 0 &&
+      unreleasedIssues.length === 0 &&
       stats.main >= DECK_RULES.mainMin,
   };
 }

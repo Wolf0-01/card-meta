@@ -96,6 +96,8 @@ interface DraftSection {
 
   bullets: string;
 
+  images: string;
+
   cards: NewsEditorCard[];
 }
 
@@ -139,6 +141,8 @@ function toDraftSections(
 
         bullets: "",
 
+        images: "",
+
         cards: [],
       },
     ];
@@ -155,6 +159,10 @@ function toDraftSections(
       ),
 
       bullets: section.bullets.join("\n"),
+
+      images: (section.images ?? []).join(
+        "\n"
+      ),
 
       cards: section.cards,
     })
@@ -250,6 +258,8 @@ export default function NewsEditor({
 
         bullets: "",
 
+        images: "",
+
         cards: [],
       },
     ]);
@@ -327,6 +337,11 @@ export default function NewsEditor({
         featuredCardNames: section.cards.map(
           (card) => card.name
         ),
+
+        images: section.images
+          .split("\n")
+          .map((image) => image.trim())
+          .filter(Boolean),
       })
     );
 
@@ -941,6 +956,32 @@ export default function NewsEditor({
                         }
                         placeholder={
                           "Three Poplar to maximize opening odds.\nTune the sideboard for the mirror.\nKeep pressure on the following turn."
+                        }
+                        className={textareaClass}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                    <label className="space-y-0.5 lg:col-span-2">
+                      <span className={labelClass}>
+                        SECTION IMAGES (OPTIONAL · ONE URL PER LINE)
+                      </span>
+
+                      <textarea
+                        rows={3}
+                        value={section.images}
+                        onChange={(event) =>
+                          updateSection(
+                            section.key,
+                            {
+                              images:
+                                event.target.value,
+                            }
+                          )
+                        }
+                        placeholder={
+                          "https://... or /local-path.jpg"
                         }
                         className={textareaClass}
                       />

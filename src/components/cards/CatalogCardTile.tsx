@@ -334,7 +334,7 @@ export default function CatalogCardTile({
         </div>
 
         <RarityBadge
-          rarity={rarity}
+          rarity={card.rarity}
           size="sm"
           className="absolute -top-2 right-0 z-20"
         />

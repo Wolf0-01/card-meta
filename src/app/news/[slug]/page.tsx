@@ -491,6 +491,40 @@ export default async function NewsArticlePage({
                     <SectionCardStrip
                       cards={section.featuredCards}
                     />
+
+                    {section.images &&
+                      section.images.length > 0 && (
+                        <div
+                          className={
+                            section.images.length === 1
+                              ? "pt-1"
+                              : "grid gap-2 pt-1 sm:grid-cols-2"
+                          }
+                        >
+                          {section.images.map(
+                            (imageUrl, imageIndex) => (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                key={`${imageUrl}-${imageIndex}`}
+                                src={imageUrl}
+                                alt={`${section.heading} image ${
+                                  imageIndex + 1
+                                }`}
+                                referrerPolicy="no-referrer"
+                                loading="lazy"
+                                className="
+                                  w-full
+                                  rounded-lg
+                                  border
+                                  border-slate-700/60
+                                  bg-slate-900
+                                  object-contain
+                                "
+                              />
+                            )
+                          )}
+                        </div>
+                      )}
                   </div>
                 </section>
               )

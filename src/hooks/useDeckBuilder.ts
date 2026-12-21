@@ -174,6 +174,9 @@ card.id,
     rarity:
       card.rarity,
 
+    isReleased:
+      card.isReleased ?? true,
+
     banlistStatus:
       card.banlistStatus ?? null,
 

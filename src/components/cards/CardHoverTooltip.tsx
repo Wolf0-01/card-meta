@@ -293,7 +293,7 @@ export default function CardHoverTooltip({
 
           <div className="flex items-center gap-1.5">
             <RarityBadge
-              rarity={rarity}
+              rarity={card.rarity}
               size="sm"
               className="shrink-0"
             />

@@ -281,6 +281,7 @@ function mapUserDeck(
 interface ResolvedCardInfo {
   banlistStatus: BanlistStatus | null;
   name: string;
+  isReleased: boolean;
 }
 
 async function ensureCardsExist(
@@ -306,6 +307,7 @@ async function ensureCardsExist(
       id: true,
       name: true,
       format: true,
+      isReleased: true,
       banlistStatus: true,
     },
   });
@@ -362,6 +364,7 @@ async function ensureCardsExist(
           card.banlistStatus
         ),
         name: card.name,
+        isReleased: card.isReleased,
       },
     ])
   );
@@ -583,6 +586,9 @@ function withBanlistStatus(
         info?.banlistStatus ?? null,
 
       name: info?.name ?? null,
+
+      isReleased:
+        info?.isReleased ?? card.isReleased ?? true,
     };
   });
 }

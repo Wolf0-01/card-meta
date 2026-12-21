@@ -90,6 +90,8 @@ defense: card.defense,
 
 rarity: card.rarity,
 
+isReleased: card.isReleased,
+
 banlistStatus: normalizeBanlistStatus(
   card.banlistStatus
 ),
@@ -169,6 +171,9 @@ card: {
 
   rarity:
     deckCard.card.rarity,
+
+  isReleased:
+    deckCard.card.isReleased,
 
   banlistStatus: normalizeBanlistStatus(
     deckCard.card.banlistStatus

@@ -414,6 +414,8 @@ const cardSelect =
 
     rarity: true,
 
+    isReleased: true,
+
     banlistStatus: true,
 
     attack: true,

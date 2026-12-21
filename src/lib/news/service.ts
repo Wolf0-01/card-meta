@@ -44,6 +44,8 @@ interface NormalizedSection {
   bullets: string[];
 
   featuredCardNames: string[];
+
+  images: string[];
 }
 
 function defaultAuthor(user: AuthUser) {
@@ -74,6 +76,14 @@ function normalizeSection(
           .filter(Boolean)
       ),
     ],
+
+    images: [
+      ...new Set(
+        (section.images ?? [])
+          .map((image) => image.trim())
+          .filter(Boolean)
+      ),
+    ],
   };
 }
 
@@ -92,6 +102,8 @@ function normalizeExistingSection(
         section.featuredCardNames ?? []
       ),
     ],
+
+    images: section.images ?? [],
   };
 }
 
@@ -138,6 +150,10 @@ function buildNewsContent(
             featuredCardNames:
               section.featuredCardNames,
           }
+        : {}),
+
+      ...(section.images.length > 0
+        ? { images: section.images }
         : {}),
     })),
   } as Prisma.InputJsonValue;
@@ -293,6 +309,8 @@ async function toEditorData(
           ? globalLeftovers
           : []),
       ],
+
+      images: section.images ?? [],
     })
   );
 
@@ -327,6 +345,8 @@ async function toEditorData(
       paragraphs: section.paragraphs,
 
       bullets: section.bullets,
+
+      images: section.images,
 
       cards: section.featuredCardNames
         .map((name) => cardsByName.get(name))

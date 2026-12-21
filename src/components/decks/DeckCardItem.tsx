@@ -177,7 +177,7 @@ export default function DeckCardItem({
 
         {card.rarity && (
           <RarityBadge
-            rarity={rarity}
+            rarity={card.rarity}
             size={compact ? "xs" : "sm"}
             className="absolute -top-2 right-0 z-10"
           />

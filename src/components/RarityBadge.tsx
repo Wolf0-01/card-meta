@@ -1,11 +1,14 @@
 interface RarityBadgeProps {
-  rarity: string | null;
+  rarity: string | null | undefined;
 }
 
 
 export default function RarityBadge({
   rarity,
 }: RarityBadgeProps) {
+  if (!rarity?.trim()) {
+    return null;
+  }
 
   const colors = {
     UR: "bg-yellow-400 text-black shadow-yellow-400/50",

@@ -57,6 +57,15 @@ const QUICK_PAGE_SIZE = 1000;
 
 const QUICK_MAX_PAGES = 2;
 
+/**
+ * Las cartas anunciadas todavía no tienen datos de obtención,
+ * así que no entran en la ventana reciente de `release`. Se
+ * consultan aparte para que el modo rápido también las importe.
+ */
+const UNRELEASED_PAGE_SIZE = 1000;
+
+const UNRELEASED_MAX_PAGES = 8;
+
 const WRITE_BATCH_SIZE = 25;
 
 const WRITE_CONCURRENCY = 3;
@@ -773,7 +782,7 @@ function normalizeCard(
       card.release
     ),
 
-    isReleased: true,
+    isReleased: isRowReleased(card),
   };
 }
 
@@ -782,6 +791,15 @@ function scoreCard(card: DlmCard): number {
 
   if (card.alternateArt !== true) {
     score += 100;
+  }
+
+  /*
+   * Una fila realmente lanzada debe ganar a una fila base
+   * anunciada del mismo nombre, incluso si la base no trae
+   * rareza ni datos de obtención.
+   */
+  if (isRowReleased(card)) {
+    score += 50;
   }
 
   if (toStringOrNull(card.rarity)) {
@@ -831,6 +849,16 @@ export function selectRepresentatives(
     BanlistStatus
   >();
 
+  const releasedByKey = new Map<
+    string,
+    boolean
+  >();
+
+  const releasedRarityByKey = new Map<
+    string,
+    string
+  >();
+
   for (const card of cards) {
     const name = toStringOrNull(card.name);
 
@@ -842,6 +870,22 @@ export function selectRepresentatives(
 
     if (!key) {
       continue;
+    }
+
+    if (isRowReleased(card)) {
+      releasedByKey.set(key, true);
+
+      const rarity = toStringOrNull(
+        card.rarity
+      );
+
+      if (
+        rarity &&
+        (!releasedRarityByKey.has(key) ||
+          card.alternateArt !== true)
+      ) {
+        releasedRarityByKey.set(key, rarity);
+      }
     }
 
     const banlistStatus = normalizeBanlistStatus(
@@ -895,6 +939,18 @@ export function selectRepresentatives(
 
       if (!normalized) {
         return [];
+      }
+
+      normalized.isReleased =
+        releasedByKey.get(key) === true;
+
+      if (!normalized.rarity) {
+        const fallbackRarity =
+          releasedRarityByKey.get(key);
+
+        if (fallbackRarity) {
+          normalized.rarity = fallbackRarity;
+        }
       }
 
       /*
@@ -952,48 +1008,14 @@ function isReleasedSpeedRow(
 }
 
 /**
- * Descarta cualquier nombre Speed que no tenga al menos una
- * fila con datos oficiales. Así el sync nunca vuelve a
- * insertar cartas base que no existen en Duel Links.
+ * Las filas Rush que devuelve su propio endpoint ya están
+ * lanzadas; en Speed se exige algún dato oficial.
  */
-function filterReleasedSpeedRows(
-  rows: DlmCard[]
-): DlmCard[] {
-  const releasedNames = new Set<string>();
-
-  for (const row of rows) {
-    if (row.rush === true) {
-      continue;
-    }
-
-    const name = toStringOrNull(row.name);
-
-    if (!name) {
-      continue;
-    }
-
-    const key = normalizeName(name);
-
-    if (key && isReleasedSpeedRow(row)) {
-      releasedNames.add(key);
-    }
-  }
-
-  return rows.filter((row) => {
-    if (row.rush === true) {
-      return false;
-    }
-
-    const name = toStringOrNull(row.name);
-
-    if (!name) {
-      return false;
-    }
-
-    return releasedNames.has(
-      normalizeName(name)
-    );
-  });
+function isRowReleased(card: DlmCard): boolean {
+  return (
+    card.rush === true ||
+    isReleasedSpeedRow(card)
+  );
 }
 
 function toSpeedEntry(
@@ -1168,14 +1190,45 @@ async function loadCatalog(
   );
 
   return {
-    speed: selectRepresentatives(
-      filterReleasedSpeedRows(speedOnlyRows)
-    ),
+    speed: selectRepresentatives(speedOnlyRows),
 
     rush: selectRepresentatives(rushRows),
 
     speedRows: speedOnlyRows,
   };
+}
+
+async function loadUnreleasedSpeedRows(
+  log: SyncLog
+): Promise<DlmCard[]> {
+  const rows: DlmCard[] = [];
+
+  for (
+    let page = 1;
+    page <= UNRELEASED_MAX_PAGES;
+    page += 1
+  ) {
+    const payload = await fetchCatalogPage(
+      `${API_BASE}?obtain.0%5B%24exists%5D=false&rush%5B%24ne%5D=true&sort=name&page=${page}&limit=${UNRELEASED_PAGE_SIZE}`,
+      log
+    );
+
+    if (payload.length === 0) {
+      break;
+    }
+
+    rows.push(...payload);
+
+    log(
+      `   anunciadas sin lanzar página ${page}: ${payload.length} filas`
+    );
+
+    if (payload.length < UNRELEASED_PAGE_SIZE) {
+      break;
+    }
+  }
+
+  return rows;
 }
 
 function getReleaseTime(
@@ -1263,20 +1316,20 @@ async function loadQuickCatalog(
     `⚡ Modo rápido: solo cartas publicadas en los últimos ${QUICK_RELEASE_WINDOW_DAYS} días (Speed + Rush en paralelo).`
   );
 
-  const [speedRows, rushRows] =
+  const [speedRows, rushRows, unreleasedRows] =
     await Promise.all([
       loadRecentRows("", "Speed", log),
       loadRecentRows("rush=true&", "Rush", log),
+      loadUnreleasedSpeedRows(log),
     ]);
 
-  const speedOnlyRows = speedRows.filter(
-    (row) => row.rush !== true
-  );
+  const speedOnlyRows = [
+    ...speedRows,
+    ...unreleasedRows,
+  ].filter((row) => row.rush !== true);
 
   return {
-    speed: selectRepresentatives(
-      filterReleasedSpeedRows(speedOnlyRows)
-    ),
+    speed: selectRepresentatives(speedOnlyRows),
 
     rush: selectRepresentatives(rushRows),
 
@@ -1711,6 +1764,19 @@ export async function syncDlmCatalog(
     }
 
     const existing = findExisting(card, format);
+
+    /*
+     * Una carta ya lanzada en la base nunca debe degradarse a
+     * "no lanzada" porque DLM devuelva una fila base anunciada.
+     */
+    if (
+      existing?.isReleased &&
+      !card.isReleased
+    ) {
+      unchanged += 1;
+
+      return;
+    }
 
     const ygoproId = resolveYgoproId(
       existing,

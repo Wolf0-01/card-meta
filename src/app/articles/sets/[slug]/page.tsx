@@ -338,7 +338,7 @@ export default async function CardSetPage({
             >
               {groups.map((group) => (
                 <span
-                  key={group.rarity}
+                  key={group.rarity ?? "unrated"}
                   className="
                     inline-flex
                     items-center
@@ -415,8 +415,10 @@ export default async function CardSetPage({
         ) : (
           groups.map((group) => (
             <section
-              key={group.rarity}
-              aria-labelledby={`rarity-${group.rarity}`}
+              key={group.rarity ?? "unrated"}
+              aria-labelledby={`rarity-${
+                group.rarity ?? "unrated"
+              }`}
               className="
                 rounded-2xl
                 border
@@ -443,13 +445,23 @@ export default async function CardSetPage({
                     h-1.5
                     w-8
                     rounded-full
-                    ${RARITY_STYLES[group.rarity].strip}
-                    ${RARITY_STYLES[group.rarity].glow}
+                    ${
+                      RARITY_STYLES[
+                        group.rarity ?? "N"
+                      ].strip
+                    }
+                    ${
+                      RARITY_STYLES[
+                        group.rarity ?? "N"
+                      ].glow
+                    }
                   `}
                 />
 
                 <h2
-                  id={`rarity-${group.rarity}`}
+                  id={`rarity-${
+                    group.rarity ?? "unrated"
+                  }`}
                   className="
                     flex
                     items-center
@@ -461,7 +473,7 @@ export default async function CardSetPage({
                   />
 
                   <span className="sr-only">
-                    {group.rarity}
+                    {group.rarity ?? "No rarity"}
                   </span>
                 </h2>
 
