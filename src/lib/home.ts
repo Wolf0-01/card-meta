@@ -56,6 +56,15 @@ export interface HomeFeedItem {
   href: string;
 
   image: string | null;
+
+  /** Formato competitivo (p. ej. "Speed Duel") cuando aplica. */
+  format: string | null;
+
+  /** Número de participantes cuando aplica. */
+  players: number | null;
+
+  /** Organizador del torneo o fuente cuando aplica. */
+  organizer: string | null;
 }
 
 export interface HomeData {
@@ -285,11 +294,15 @@ export async function getHomeData(): Promise<HomeData> {
 
         date: tournament.date.toISOString(),
 
-                href: `/tournaments/${tournament.slug}`,
+        href: `/tournaments/${tournament.slug}`,
 
         image: tournament.bannerUrl || championArt || tournamentArt,
 
+        format: tournament.format,
 
+        players: tournament.playerCount,
+
+        organizer: tournament.organizer,
       };
     });
 
@@ -315,6 +328,12 @@ export async function getHomeData(): Promise<HomeData> {
         href: `/news/${article.slug}`,
 
         image: article.coverUrl || newsArt,
+
+        format: null,
+
+        players: null,
+
+        organizer: null,
       };
     });
 
