@@ -32,6 +32,70 @@ import { getNewsArticle } from "@/lib/news";
 
 import { getNewsCategory } from "@/lib/newsCategories";
 
+function splitTableLines(value: string): string[] {
+  return value
+    .split(/\s+\/\s+|\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function TableCellContent({
+  text,
+}: {
+  text: string;
+}) {
+  const lines = splitTableLines(text);
+
+  const visibleLines =
+    lines.length > 0 ? lines : [text];
+
+  return (
+    <div className="space-y-0.5 leading-snug">
+      {visibleLines.map((line, index) => (
+        <div
+          key={`${line}-${index}`}
+          className={
+            index === 0 && line.endsWith(":")
+              ? "font-semibold text-slate-100"
+              : undefined
+          }
+        >
+          {line}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function isCompactFirstColumnTable(
+  table:
+    | {
+        headers: [string, string];
+        rows: [string, string][];
+      }
+    | undefined
+): boolean {
+  if (!table) {
+    return false;
+  }
+
+  if (
+    table.headers[0].trim().toLowerCase() ===
+    "draws"
+  ) {
+    return true;
+  }
+
+  return (
+    table.rows.length > 0 &&
+    table.rows.every(([left]) =>
+      /^(?=.*\d)[\d.,%+\-\s]{1,8}$/.test(
+        left.trim()
+      )
+    )
+  );
+}
+
 interface NewsArticlePageProps {
   params: Promise<{
     slug: string;
@@ -496,7 +560,13 @@ export default async function NewsArticlePage({
                               <tr>
                                 <th
                                   scope="col"
-                                  className="px-3 py-2.5 sm:px-4"
+                                  className={
+                                    isCompactFirstColumnTable(
+                                      section.table
+                                    )
+                                      ? "w-24 px-3.5 py-2 text-center align-top sm:w-32"
+                                      : "w-36 px-3.5 py-2 align-top sm:w-48"
+                                  }
                                 >
                                   {
                                     section.table
@@ -506,7 +576,7 @@ export default async function NewsArticlePage({
 
                                 <th
                                   scope="col"
-                                  className="px-3 py-2.5 text-right sm:px-4"
+                                  className="px-3.5 py-2 text-left"
                                 >
                                   {
                                     section.table
@@ -524,13 +594,26 @@ export default async function NewsArticlePage({
                                 ) => (
                                   <tr
                                     key={`${left}-${right}-${rowIndex}`}
+                                    className="transition-colors odd:bg-white/[0.02] hover:bg-white/[0.04]"
                                   >
-                                    <td className="px-3 py-2.5 font-bold text-white sm:px-4">
-                                      {left}
+                                    <td
+                                      className={
+                                        isCompactFirstColumnTable(
+                                          section.table
+                                        )
+                                          ? "w-24 px-3.5 py-2 text-center align-top font-semibold text-white sm:w-32"
+                                          : "w-36 px-3.5 py-2 align-top font-semibold text-white sm:w-48"
+                                      }
+                                    >
+                                      <TableCellContent
+                                        text={left}
+                                      />
                                     </td>
 
-                                    <td className="px-3 py-2.5 text-right text-slate-300 sm:px-4">
-                                      {right}
+                                    <td className="px-3.5 py-2 text-left text-slate-300">
+                                      <TableCellContent
+                                        text={right}
+                                      />
                                     </td>
                                   </tr>
                                 )
