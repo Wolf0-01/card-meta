@@ -488,6 +488,58 @@ export default async function NewsArticlePage({
                         </ul>
                       )}
 
+                    {section.table &&
+                      section.table.rows.length > 0 && (
+                        <div className="overflow-hidden rounded-lg border border-slate-700/60 bg-[#070D1F]/90">
+                          <table className="w-full border-collapse text-left">
+                            <thead className="bg-[#0E1833] text-xs font-black uppercase tracking-wider text-slate-200">
+                              <tr>
+                                <th
+                                  scope="col"
+                                  className="px-3 py-2.5 sm:px-4"
+                                >
+                                  {
+                                    section.table
+                                      .headers[0]
+                                  }
+                                </th>
+
+                                <th
+                                  scope="col"
+                                  className="px-3 py-2.5 text-right sm:px-4"
+                                >
+                                  {
+                                    section.table
+                                      .headers[1]
+                                  }
+                                </th>
+                              </tr>
+                            </thead>
+
+                            <tbody className="divide-y divide-slate-800/80 text-sm text-slate-200">
+                              {section.table.rows.map(
+                                (
+                                  [left, right],
+                                  rowIndex
+                                ) => (
+                                  <tr
+                                    key={`${left}-${right}-${rowIndex}`}
+                                  >
+                                    <td className="px-3 py-2.5 font-bold text-white sm:px-4">
+                                      {left}
+                                    </td>
+
+                                    <td className="px-3 py-2.5 text-right text-slate-300 sm:px-4">
+                                      {right}
+                                    </td>
+                                  </tr>
+                                )
+                              )}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+
                     <SectionCardStrip
                       cards={section.featuredCards}
                     />

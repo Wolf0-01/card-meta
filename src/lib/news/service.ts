@@ -18,6 +18,8 @@ import type {
   NewsMutationResult,
 } from "./editor";
 
+import type { NewsSectionTable } from "@/lib/news";
+
 import { NewsError } from "./errors";
 
 import { slugifyNewsTitle } from "./slug";
@@ -46,6 +48,43 @@ interface NormalizedSection {
   featuredCardNames: string[];
 
   images: string[];
+
+  table: NewsSectionTable | null;
+}
+
+function normalizeTable(
+  table: NewsSectionTable | undefined
+): NewsSectionTable | null {
+  if (!table) {
+    return null;
+  }
+
+  const headers: [string, string] = [
+    table.headers[0].trim(),
+    table.headers[1].trim(),
+  ];
+
+  if (!headers[0] || !headers[1]) {
+    return null;
+  }
+
+  const rows = table.rows
+    .map(
+      ([left, right]): [string, string] => [
+        left.trim(),
+        right.trim(),
+      ]
+    )
+    .filter(
+      ([left, right]) =>
+        Boolean(left && right)
+    );
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return { headers, rows };
 }
 
 function defaultAuthor(user: AuthUser) {
@@ -84,6 +123,8 @@ function normalizeSection(
           .filter(Boolean)
       ),
     ],
+
+    table: normalizeTable(section.table),
   };
 }
 
@@ -104,6 +145,8 @@ function normalizeExistingSection(
     ],
 
     images: section.images ?? [],
+
+    table: normalizeTable(section.table),
   };
 }
 
@@ -155,8 +198,12 @@ function buildNewsContent(
       ...(section.images.length > 0
         ? { images: section.images }
         : {}),
+
+      ...(section.table
+        ? { table: section.table }
+        : {}),
     })),
-  } as Prisma.InputJsonValue;
+  } as unknown as Prisma.InputJsonValue;
 }
 
 async function ensureCardsExist(
@@ -311,6 +358,10 @@ async function toEditorData(
       ],
 
       images: section.images ?? [],
+
+      ...(section.table
+        ? { table: section.table }
+        : {}),
     })
   );
 
@@ -347,6 +398,10 @@ async function toEditorData(
       bullets: section.bullets,
 
       images: section.images,
+
+      ...(section.table
+        ? { table: section.table }
+        : {}),
 
       cards: section.featuredCardNames
         .map((name) => cardsByName.get(name))

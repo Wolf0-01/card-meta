@@ -25,6 +25,12 @@ export {
   type NewsCategoryKey,
 } from "@/lib/newsCategories";
 
+export interface NewsSectionTable {
+  headers: [string, string];
+
+  rows: [string, string][];
+}
+
 export interface NewsSection {
   heading: string;
 
@@ -35,6 +41,8 @@ export interface NewsSection {
   featuredCardNames?: string[];
 
   images?: string[];
+
+  table?: NewsSectionTable;
 }
 
 export interface NewsSectionDetail
@@ -134,6 +142,87 @@ function asStringArray(value: unknown): string[] {
   );
 }
 
+function parseSectionTable(
+  value: unknown
+): NewsSectionTable | null {
+  if (
+    !value ||
+    typeof value !== "object" ||
+    Array.isArray(value)
+  ) {
+    return null;
+  }
+
+  const record = value as Record<
+    string,
+    unknown
+  >;
+
+  if (
+    !Array.isArray(record.headers) ||
+    record.headers.length < 2
+  ) {
+    return null;
+  }
+
+  const [rawHeaderOne, rawHeaderTwo] =
+    record.headers;
+
+  if (
+    typeof rawHeaderOne !== "string" ||
+    typeof rawHeaderTwo !== "string"
+  ) {
+    return null;
+  }
+
+  const headers: [string, string] = [
+    rawHeaderOne.trim(),
+    rawHeaderTwo.trim(),
+  ];
+
+  if (!headers[0] || !headers[1]) {
+    return null;
+  }
+
+  if (!Array.isArray(record.rows)) {
+    return null;
+  }
+
+  const rows = record.rows.flatMap(
+    (row): [string, string][] => {
+      if (
+        !Array.isArray(row) ||
+        row.length < 2
+      ) {
+        return [];
+      }
+
+      const [rawLeft, rawRight] = row;
+
+      if (
+        typeof rawLeft !== "string" ||
+        typeof rawRight !== "string"
+      ) {
+        return [];
+      }
+
+      const left = rawLeft.trim();
+
+      const right = rawRight.trim();
+
+      return left && right
+        ? [[left, right]]
+        : [];
+    }
+  );
+
+  if (rows.length === 0) {
+    return null;
+  }
+
+  return { headers, rows };
+}
+
 function parseSection(
   value: unknown
 ): NewsSection | null {
@@ -171,6 +260,10 @@ function parseSection(
     (image) => image.trim()
   );
 
+  const table = parseSectionTable(
+    record.table
+  );
+
   return {
     heading,
 
@@ -185,6 +278,8 @@ function parseSection(
       : {}),
 
     ...(images.length > 0 ? { images } : {}),
+
+    ...(table ? { table } : {}),
   };
 }
 

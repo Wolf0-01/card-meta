@@ -55,6 +55,43 @@ const newsSectionImageSchema = z
     "Each image must be a valid URL or a local path"
   );
 
+const newsTableHeaderSchema = z
+  .string()
+  .trim()
+  .min(1, "Table headers cannot be empty")
+  .max(
+    120,
+    "A table header cannot exceed 120 characters"
+  );
+
+const newsTableCellSchema = z
+  .string()
+  .trim()
+  .min(1, "Table cells cannot be empty")
+  .max(
+    400,
+    "A table cell cannot exceed 400 characters"
+  );
+
+const newsSectionTableSchema = z.object({
+  headers: z.tuple([
+    newsTableHeaderSchema,
+    newsTableHeaderSchema,
+  ]),
+
+  rows: z
+    .array(
+      z.tuple([
+        newsTableCellSchema,
+        newsTableCellSchema,
+      ])
+    )
+    .max(
+      60,
+      "A table cannot have more than 60 rows"
+    ),
+});
+
 export const newsSectionSchema = z.object({
   heading: z
     .string()
@@ -117,6 +154,8 @@ export const newsSectionSchema = z.object({
       "A section cannot have more than 20 images"
     )
     .optional(),
+
+  table: newsSectionTableSchema.optional(),
 });
 
 const newsFields = {

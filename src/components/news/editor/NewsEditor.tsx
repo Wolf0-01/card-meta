@@ -98,7 +98,39 @@ interface DraftSection {
 
   images: string;
 
+  tableHeader1: string;
+
+  tableHeader2: string;
+
+  tableRows: string;
+
   cards: NewsEditorCard[];
+}
+
+function parseTableRows(
+  value: string
+): [string, string][] {
+  return value
+    .split(/\r?\n/)
+    .flatMap((line): [string, string][] => {
+      const separator = line.indexOf("|");
+
+      if (separator === -1) {
+        return [];
+      }
+
+      const left = line
+        .slice(0, separator)
+        .trim();
+
+      const right = line
+        .slice(separator + 1)
+        .trim();
+
+      return left && right
+        ? [[left, right]]
+        : [];
+    });
 }
 
 interface NewsApiResponse {
@@ -143,6 +175,12 @@ function toDraftSections(
 
         images: "",
 
+        tableHeader1: "",
+
+        tableHeader2: "",
+
+        tableRows: "",
+
         cards: [],
       },
     ];
@@ -163,6 +201,19 @@ function toDraftSections(
       images: (section.images ?? []).join(
         "\n"
       ),
+
+      tableHeader1:
+        section.table?.headers[0] ?? "",
+
+      tableHeader2:
+        section.table?.headers[1] ?? "",
+
+      tableRows: (section.table?.rows ?? [])
+        .map(
+          ([left, right]) =>
+            `${left} | ${right}`
+        )
+        .join("\n"),
 
       cards: section.cards,
     })
@@ -260,6 +311,12 @@ export default function NewsEditor({
 
         images: "",
 
+        tableHeader1: "",
+
+        tableHeader2: "",
+
+        tableRows: "",
+
         cards: [],
       },
     ]);
@@ -315,34 +372,62 @@ export default function NewsEditor({
     }
 
     const payloadSections = sections.map(
-      (section) => ({
-        heading: section.heading.trim(),
+      (section) => {
+        const tableHeader1 =
+          section.tableHeader1.trim();
 
-        paragraphs: section.paragraphs
-          .split(/\n\s*\n/)
-          .map((paragraph) =>
-            paragraph.trim()
-          )
-          .filter(Boolean),
+        const tableHeader2 =
+          section.tableHeader2.trim();
 
-        bullets: section.bullets
-          .split("\n")
-          .map((bullet) =>
-            bullet
-              .trim()
-              .replace(/^[-*]\s*/, "")
-          )
-          .filter(Boolean),
+        const tableRows = parseTableRows(
+          section.tableRows
+        );
 
-        featuredCardNames: section.cards.map(
-          (card) => card.name
-        ),
+        const table =
+          tableHeader1 &&
+          tableHeader2 &&
+          tableRows.length > 0
+            ? {
+                headers: [
+                  tableHeader1,
+                  tableHeader2,
+                ] as [string, string],
 
-        images: section.images
-          .split("\n")
-          .map((image) => image.trim())
-          .filter(Boolean),
-      })
+                rows: tableRows,
+              }
+            : null;
+
+        return {
+          heading: section.heading.trim(),
+
+          paragraphs: section.paragraphs
+            .split(/\n\s*\n/)
+            .map((paragraph) =>
+              paragraph.trim()
+            )
+            .filter(Boolean),
+
+          bullets: section.bullets
+            .split("\n")
+            .map((bullet) =>
+              bullet
+                .trim()
+                .replace(/^[-*]\s*/, "")
+            )
+            .filter(Boolean),
+
+          featuredCardNames: section.cards.map(
+            (card) => card.name
+          ),
+
+          images: section.images
+            .split("\n")
+            .map((image) => image.trim())
+            .filter(Boolean),
+
+          ...(table ? { table } : {}),
+        };
+      }
     );
 
     const invalidSectionIndex =
@@ -983,6 +1068,99 @@ export default function NewsEditor({
                         placeholder={
                           "https://... or /local-path.jpg"
                         }
+                        className={textareaClass}
+                      />
+                    </label>
+                  </div>
+
+                  <div className="mt-3 rounded-lg border border-slate-800/80 bg-[#070D1F]/50 p-3">
+                    <p
+                      className="
+                        text-[9px]
+                        font-black
+                        uppercase
+                        tracking-[0.16em]
+                        text-slate-400
+                      "
+                    >
+                      TWO-COLUMN TABLE (OPTIONAL)
+                    </p>
+
+                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                      <label className="space-y-0.5">
+                        <span className={labelClass}>
+                          COLUMN 1 HEADER
+                        </span>
+
+                        <input
+                          type="text"
+                          value={section.tableHeader1}
+                          onChange={(event) =>
+                            updateSection(
+                              section.key,
+                              {
+                                tableHeader1:
+                                  event.target.value,
+                              }
+                            )
+                          }
+                          placeholder="Mission"
+                          aria-label={`Section ${
+                            index + 1
+                          } column 1 header`}
+                          className={inputClass}
+                        />
+                      </label>
+
+                      <label className="space-y-0.5">
+                        <span className={labelClass}>
+                          COLUMN 2 HEADER
+                        </span>
+
+                        <input
+                          type="text"
+                          value={section.tableHeader2}
+                          onChange={(event) =>
+                            updateSection(
+                              section.key,
+                              {
+                                tableHeader2:
+                                  event.target.value,
+                              }
+                            )
+                          }
+                          placeholder="Reward"
+                          aria-label={`Section ${
+                            index + 1
+                          } column 2 header`}
+                          className={inputClass}
+                        />
+                      </label>
+                    </div>
+
+                    <label className="mt-2 block space-y-0.5">
+                      <span className={labelClass}>
+                        TABLE ROWS (ONE PER LINE · USE | TO SEPARATE COLUMNS)
+                      </span>
+
+                      <textarea
+                        rows={3}
+                        value={section.tableRows}
+                        onChange={(event) =>
+                          updateSection(
+                            section.key,
+                            {
+                              tableRows:
+                                event.target.value,
+                            }
+                          )
+                        }
+                        placeholder={
+                          "Play 5 SPEED Duels | 10x Raffle Tickets\nWin 1 Ranked Duel | 5x Raffle Tickets"
+                        }
+                        aria-label={`Section ${
+                          index + 1
+                        } table rows`}
                         className={textareaClass}
                       />
                     </label>

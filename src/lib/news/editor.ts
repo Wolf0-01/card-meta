@@ -1,3 +1,5 @@
+import type { NewsSectionTable } from "@/lib/news";
+
 export interface NewsEditorCard {
   name: string;
 
@@ -14,6 +16,8 @@ export interface NewsEditorSection {
   bullets: string[];
 
   images?: string[];
+
+  table?: NewsSectionTable;
 
   cards: NewsEditorCard[];
 }
